@@ -1,26 +1,156 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,100..1000;1,9..40,100..1000&family=Outfit:wght@300;400;500;600;700;800&display=swap');
+
 @import "tailwindcss";
+@plugin "tailwindcss-animate";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/* ─── Tailwind v4 theme ──────────────────────────────────────────────────────
+   En v4, les fonts s'enregistrent avec --font-family-*
+   pour générer les classes font-sans, font-display, etc.
+   Les couleurs shadcn restent en CSS vars HSL, référencées inline dans les composants.
+─────────────────────────────────────────────────────────────────────────── */
+@theme {
+  /* Fonts — génèrent font-sans et font-display */
+  --font-family-sans:    'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-family-display: 'Outfit', ui-sans-serif, system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  /* Radius */
+  --radius-sm: 0.1875rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.5625rem;
+  --radius-xl: 0.75rem;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* Keyframes pour les composants Radix */
+  --animate-accordion-down: accordion-down 0.2s ease-out;
+  --animate-accordion-up:   accordion-up   0.2s ease-out;
+
+  @keyframes accordion-down {
+    from { height: 0; }
+    to   { height: var(--radix-accordion-content-height); }
+  }
+  @keyframes accordion-up {
+    from { height: var(--radix-accordion-content-height); }
+    to   { height: 0; }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* ─── CSS variables de design (shadcn/ui pattern) ───────────────────────────
+   Ces variables sont référencées directement dans les composants via style={{}}
+   ou via les classes Tailwind arbitraires comme text-[hsl(var(--foreground))].
+─────────────────────────────────────────────────────────────────────────── */
+@layer base {
+  :root {
+    /* Palette principale */
+    --background:          210 20% 98%;
+    --foreground:          222 47% 11%;
+
+    --card:                0 0% 100%;
+    --card-foreground:     222 47% 11%;
+
+    --popover:             0 0% 100%;
+    --popover-foreground:  222 47% 11%;
+
+    --primary:             215 25% 27%;
+    --primary-foreground:  210 40% 98%;
+
+    --secondary:           214 32% 91%;
+    --secondary-foreground:215 25% 27%;
+
+    --muted:               214 32% 91%;
+    --muted-foreground:    215 16% 47%;
+
+    --accent:              199 40% 48%;
+    --accent-foreground:   210 40% 98%;
+
+    --destructive:         0 84% 60%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border:              214 32% 91%;
+    --input:               214 32% 91%;
+    --ring:                215 25% 27%;
+
+    /* Sidebar */
+    --sidebar-background:  222 47% 11%;
+    --sidebar-foreground:  210 40% 98%;
+    --sidebar-border:      215 25% 15%;
+    --sidebar-ring:        214 32% 91%;
+
+    /* Charts */
+    --chart-1: 215 25% 27%;
+    --chart-2: 199 40% 48%;
+    --chart-3: 214 32% 70%;
+    --chart-4: 222 47% 11%;
+    --chart-5: 215 16% 47%;
+
+    /* Élévation hover */
+    --elevate-1: rgba(0, 0, 0, 0.03);
+    --elevate-2: rgba(0, 0, 0, 0.08);
+  }
+
+  /* Reset bordures */
+  * {
+    border-color: hsl(var(--border));
+    box-sizing: border-box;
+  }
+
+  /* Body — utilise DM Sans */
+  body {
+    background-color:       hsl(var(--background));
+    color:                  hsl(var(--foreground));
+    font-family:            'DM Sans', ui-sans-serif, system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Titres — utilisent Outfit */
+  h1, h2, h3, h4, h5, h6 {
+    font-family:    'Outfit', ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.025em;
+    font-weight:    500;
+  }
+
+  /* Selection */
+  ::selection {
+    background-color: hsl(var(--primary) / 0.2);
+    color:            hsl(var(--primary));
+  }
+}
+
+/* ─── Classes utilitaires custom ─────────────────────────────────────────────
+   font-display : force Outfit sur n'importe quel élément
+   glass-card   : effet verre dépoli
+   hover-elevate: micro-effet au survol
+─────────────────────────────────────────────────────────────────────────── */
+@layer utilities {
+
+  /* Police display utilisable en className */
+  .font-display {
+    font-family: 'Outfit', ui-sans-serif, system-ui, sans-serif;
+  }
+
+  /* Verre dépoli */
+  .glass-card {
+    background-color: hsl(var(--card) / 0.85);
+    backdrop-filter:  blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border:           1px solid hsl(var(--border));
+    box-shadow:       0 1px 3px 0 rgba(0, 0, 0, 0.05),
+                      0 1px 2px -1px rgba(0, 0, 0, 0.05);
+  }
+
+  /* Micro-élévation au survol */
+  .hover-elevate {
+    position: relative;
+    z-index:  0;
+  }
+  .hover-elevate::after {
+    content:          "";
+    pointer-events:   none;
+    position:         absolute;
+    inset:            0;
+    border-radius:    inherit;
+    z-index:          999;
+    transition:       background-color 0.2s ease;
+  }
+  .hover-elevate:hover::after  { background-color: var(--elevate-1); }
+  .hover-elevate:active::after { background-color: var(--elevate-2); }
 }

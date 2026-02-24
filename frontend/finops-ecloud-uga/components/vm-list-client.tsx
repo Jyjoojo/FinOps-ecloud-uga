@@ -81,7 +81,7 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="hover-elevate gap-2">
+            <Button className="hover-elevate gap-2 bg-primary text-primary-foreground font-medium rounded-md">
               <Plus className="w-4 h-4" /> Provision Instance
             </Button>
           </DialogTrigger>

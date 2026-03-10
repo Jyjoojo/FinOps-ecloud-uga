@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 from sqlalchemy.orm import Session
 
 from app.database import SessionLocal
-from app.models.machine_virtuelle import MachineVirtuelle, StatutVM
+from app.models.machine_virtuelle import MachineVirtuelle
 from app.models.utilisateur_systeme import UtilisateurSysteme
 from app.models.paquet import Paquet
 from app.models.type_ressource import TypeRessource
@@ -63,12 +63,26 @@ def collect_for_machine(
     machine: MachineVirtuelle,
     password: str = None,
 ) -> bool:
-    """Collecte les metriques pour une machine virtuelle specifique."""
+    """
+    Collecte les metriques pour une machine virtuelle specifique.
+    
+    Priorite pour le mot de passe :
+    1. Parametre `password` (passe dans l'API)
+    2. `machine.ssh_password` (stocke en base)
+    3. Cle SSH (~/.ssh/id_rsa)
+    """
     logger.info("Debut collecte pour %s (%s)", machine.nom, machine.adresse_ip)
+
+    # Utilise le password fourni, sinon celui stocke en base
+    ssh_password = password or machine.ssh_password
+    ssh_username = machine.ssh_username or "ecloud"
+    ssh_port = machine.ssh_port or 22
 
     collector = SSHCollector(
         host=machine.adresse_ip,
-        password=password,
+        port=ssh_port,
+        username=ssh_username,
+        password=ssh_password,
     )
     data = collector.collect_all()
 
@@ -92,7 +106,7 @@ def collect_for_machine(
             id_type_ressource=type_cpu.id_type,
         ))
 
-        # Metriques RAM (pourcentage)
+        # Metriques RAM
         db.add(Metrique(
             valeur=data.ram_used_mb,
             timestamp=now,
@@ -100,7 +114,7 @@ def collect_for_machine(
             id_type_ressource=type_ram.id_type,
         ))
 
-        # Metriques Disque (pourcentage)
+        # Metriques Disque
         db.add(Metrique(
             valeur=data.disk_used_gb,
             timestamp=now,
@@ -112,7 +126,7 @@ def collect_for_machine(
         for nom_user in data.utilisateurs:
             get_or_create_user(db, nom_user, machine.id_machine)
 
-        # Paquets (on insere uniquement, pas de metriques associees)
+        # Paquets
         for pkg in data.paquets:
             get_or_create_paquet(db, pkg["nom"], pkg.get("version"))
 
@@ -131,7 +145,7 @@ def collect_all_machines():
     try:
         machines = (
             db.query(MachineVirtuelle)
-            .filter(MachineVirtuelle.statut == StatutVM.ACTIVE)
+            .filter(MachineVirtuelle.statut == "active")
             .all()
         )
         logger.info("Collecte programmee pour %d machines actives", len(machines))

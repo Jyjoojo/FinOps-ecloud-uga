@@ -25,8 +25,13 @@ class MachineVirtuelle(Base):
         nullable=False,
     )
     statut = Column(
-        SQLEnum(StatutVM), default=StatutVM.ACTIVE, nullable=False
+        String(20), default="active", nullable=False
     )
+    
+    # Credentials SSH
+    ssh_username = Column(String(50), default="ecloud", nullable=True)
+    ssh_password = Column(String(255), nullable=True)  # Optionnel, peut utiliser cle SSH
+    ssh_port = Column(Integer, default=22, nullable=True)
 
     # Relations
     utilisateurs = relationship(

@@ -1,0 +1,57 @@
+# --- Environnement Virtuel ---
+venv/
+.venv/
+env/
+ENV/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# --- Environnement & Secrets ---
+.env
+.env.local
+.env.dev
+.env.test
+.env.prod
+database.env
+*.secret
+
+# --- Clés SSH ---
+id_rsa
+id_rsa.pub
+*.pem
+*.pub
+
+# --- IDEs & Editeurs ---
+.vscode/
+.idea/
+*.swp
+*.swo
+.DS_Store
+
+# --- Base de données ---
+*.sqlite3
+*.db
+
+# --- Alembic ---
+# On garde les versions de migration mais on ignore le cache
+alembic/__pycache__/

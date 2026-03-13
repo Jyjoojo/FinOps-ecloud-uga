@@ -6,6 +6,7 @@ des machines virtuelles du eCloud de l'UGA.
 
 import logging
 from contextlib import asynccontextmanager
+from app.core.ssh_utils import ensure_ssh_keys
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -96,6 +97,8 @@ async def lifespan(app: FastAPI):
 
     # Inserer les donnees de base (machine, types, regles)
     auto_seed()
+
+    ensure_ssh_keys()
 
     # Demarrer le scheduler si active
     from app.services.scheduler import start_scheduler, stop_scheduler

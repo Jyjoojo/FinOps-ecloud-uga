@@ -33,7 +33,7 @@ class MachineVirtuelleResponse(MachineVirtuelleBase):
     date_creation: datetime
     ssh_username: Optional[str] = None
     ssh_port: Optional[int] = 22
-    ssh_configured: bool = False  # True si un password ou cle SSH est configure
+    ssh_configured: bool = True  # True si un password ou cle SSH est configure
 
     model_config = {"from_attributes": True}
 

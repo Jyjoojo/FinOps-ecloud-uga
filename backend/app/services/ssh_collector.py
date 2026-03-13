@@ -3,7 +3,7 @@ Service de collecte de metriques via SSH.
 Se connecte aux VMs du eCloud UGA et collecte CPU, RAM, Disque,
 utilisateurs systeme et paquets installes.
 """
-
+import  os
 import logging
 from typing import Optional
 import paramiko
@@ -43,7 +43,7 @@ class SSHCollector:
         self.port = port or settings.SSH_DEFAULT_PORT
         self.username = username or settings.SSH_DEFAULT_USERNAME
         self.password = password
-        self.key_path = key_path or settings.SSH_PRIVATE_KEY_PATH
+        self.key_path = os.path.expanduser(key_path or settings.SSH_PRIVATE_KEY_PATH)
         self.client: Optional[paramiko.SSHClient] = None
 
     def connect(self) -> bool:
@@ -206,3 +206,19 @@ class SSHCollector:
             return metriques
         finally:
             self.disconnect()
+    
+    def deploy_public_key(self, public_key_content: str) -> bool:
+        """Déploie la clé publique du serveur sur la VM cible."""
+        try:
+            # Commande pour injecter la clé dans authorized_keys
+            cmd = (
+                f"mkdir -p ~/.ssh && "
+                f"chmod 700 ~/.ssh && "
+                f"echo '{public_key_content}' >> ~/.ssh/authorized_keys && "
+                f"chmod 600 ~/.ssh/authorized_keys"
+            )
+            self._exec(cmd)
+            return True
+        except Exception as e:
+            logger.error(f"Erreur déploiement clé sur {self.host}: {e}")
+            return False

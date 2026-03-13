@@ -5,7 +5,7 @@ from typing import List
 
 class Settings(BaseSettings):
     # Database configuration
-    DATABASE_URL: str = "postgresql://postgres:postgres123@localhost:5432/finops"
+    DATABASE_URL: str = "postgresql://finops_user:finops@localhost:5432/finops_ecloud"
 
     # SSH
     SSH_DEFAULT_PORT: int = 22

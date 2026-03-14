@@ -1,0 +1,3483 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FinOps eCloud UGA",
+    "description": "API de suivi et d'optimisation des couts des machines virtuelles hebergees sur le eCloud de l'Universite Grenoble Alpes.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/api/v1/machines/": {
+      "get": {
+        "tags": [
+          "Machines Virtuelles"
+        ],
+        "summary": "Lister Machines",
+        "description": "Lister toutes les machines virtuelles.",
+        "operationId": "lister_machines_api_v1_machines__get",
+        "parameters": [
+          {
+            "name": "statut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Statut"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MachineVirtuelleResponse"
+                  },
+                  "title": "Response Lister Machines Api V1 Machines  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Machines Virtuelles"
+        ],
+        "summary": "Creer Machine",
+        "operationId": "creer_machine_api_v1_machines__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MachineVirtuelleCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineVirtuelleResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/machines/{id_machine}": {
+      "get": {
+        "tags": [
+          "Machines Virtuelles"
+        ],
+        "summary": "Obtenir Machine",
+        "description": "Obtenir les détails d'une machine.",
+        "operationId": "obtenir_machine_api_v1_machines__id_machine__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Machine"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachineVirtuelleDetail"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metriques/": {
+      "get": {
+        "tags": [
+          "Metriques"
+        ],
+        "summary": "Lister Metriques",
+        "description": "Lister les metriques avec filtres optionnels.",
+        "operationId": "lister_metriques_api_v1_metriques__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "id_type_ressource",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Type Ressource"
+            }
+          },
+          {
+            "name": "id_user",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id User"
+            }
+          },
+          {
+            "name": "id_paquet",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Paquet"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MetriqueResponse"
+                  },
+                  "title": "Response Lister Metriques Api V1 Metriques  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Metriques"
+        ],
+        "summary": "Creer Metrique",
+        "description": "Enregistrer une nouvelle metrique.",
+        "operationId": "creer_metrique_api_v1_metriques__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetriqueCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MetriqueResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metriques/details": {
+      "get": {
+        "tags": [
+          "Metriques"
+        ],
+        "summary": "Lister Metriques Detaillees",
+        "description": "Lister les metriques avec details enrichis (noms des machines, types, etc.).",
+        "operationId": "lister_metriques_detaillees_api_v1_metriques_details_get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "id_type_ressource",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Type Ressource"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MetriqueDetail"
+                  },
+                  "title": "Response Lister Metriques Detaillees Api V1 Metriques Details Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metriques/statistiques/{id_machine}": {
+      "get": {
+        "tags": [
+          "Metriques"
+        ],
+        "summary": "Obtenir Statistiques",
+        "description": "Obtenir les statistiques de consommation d'une machine.",
+        "operationId": "obtenir_statistiques_api_v1_metriques_statistiques__id_machine__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metriques/batch": {
+      "post": {
+        "tags": [
+          "Metriques"
+        ],
+        "summary": "Creer Metriques Batch",
+        "description": "Enregistrer plusieurs metriques en une seule requete.",
+        "operationId": "creer_metriques_batch_api_v1_metriques_batch_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "items": {
+                  "$ref": "#/components/schemas/MetriqueCreate"
+                },
+                "type": "array",
+                "title": "Metriques"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MetriqueResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Creer Metriques Batch Api V1 Metriques Batch Post"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metriques/{id_metrique}": {
+      "delete": {
+        "tags": [
+          "Metriques"
+        ],
+        "summary": "Supprimer Metrique",
+        "description": "Supprimer une metrique.",
+        "operationId": "supprimer_metrique_api_v1_metriques__id_metrique__delete",
+        "parameters": [
+          {
+            "name": "id_metrique",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Metrique"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/regles": {
+      "get": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Lister Regles",
+        "description": "Lister toutes les regles de calcul de cout.",
+        "operationId": "lister_regles_api_v1_couts_regles_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RegleCoutResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Lister Regles Api V1 Couts Regles Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Creer Regle",
+        "description": "Creer une nouvelle regle de cout.",
+        "operationId": "creer_regle_api_v1_couts_regles_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegleCoutCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegleCoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/regles/{id_regle}": {
+      "put": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Modifier Regle",
+        "description": "Modifier une regle de cout existante.",
+        "operationId": "modifier_regle_api_v1_couts_regles__id_regle__put",
+        "parameters": [
+          {
+            "name": "id_regle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Regle"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegleCoutUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegleCoutResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Supprimer Regle",
+        "description": "Supprimer une regle de cout.",
+        "operationId": "supprimer_regle_api_v1_couts_regles__id_regle__delete",
+        "parameters": [
+          {
+            "name": "id_regle",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Regle"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/": {
+      "get": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Lister Couts",
+        "description": "Lister les couts calcules.",
+        "operationId": "lister_couts_api_v1_couts__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Periode"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoutResponse"
+                  },
+                  "title": "Response Lister Couts Api V1 Couts  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/details/{id_machine}": {
+      "get": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Obtenir Couts Detailles",
+        "description": "Obtenir les couts detailles d'une machine avec informations enrichies.",
+        "operationId": "obtenir_couts_detailles_api_v1_couts_details__id_machine__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Periode"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CoutDetail"
+                  },
+                  "title": "Response Obtenir Couts Detailles Api V1 Couts Details  Id Machine  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/estimer": {
+      "post": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Estimer Cout",
+        "description": "Estimer le cout d'une machine virtuelle sur une periode donnee.",
+        "operationId": "estimer_cout_api_v1_couts_estimer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CoutEstimation"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoutEstimationResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/calculer/{id_machine}": {
+      "post": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Calculer Et Sauvegarder Cout",
+        "description": "Calculer et sauvegarder les couts d'une machine.",
+        "operationId": "calculer_et_sauvegarder_cout_api_v1_couts_calculer__id_machine__post",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "mois",
+              "title": "Periode"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/couts/total/{id_machine}": {
+      "get": {
+        "tags": [
+          "Couts"
+        ],
+        "summary": "Obtenir Cout Total",
+        "description": "Obtenir le cout total d'une machine sur une periode.",
+        "operationId": "obtenir_cout_total_api_v1_couts_total__id_machine__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Periode"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/types-ressource/": {
+      "get": {
+        "tags": [
+          "Types de Ressource"
+        ],
+        "summary": "Lister Types",
+        "description": "Lister tous les types de ressource.",
+        "operationId": "lister_types_api_v1_types_ressource__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TypeRessourceResponse"
+                  },
+                  "type": "array",
+                  "title": "Response Lister Types Api V1 Types Ressource  Get"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Types de Ressource"
+        ],
+        "summary": "Creer Type",
+        "description": "Creer un nouveau type de ressource.",
+        "operationId": "creer_type_api_v1_types_ressource__post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeRessourceCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRessourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/types-ressource/{id_type}": {
+      "get": {
+        "tags": [
+          "Types de Ressource"
+        ],
+        "summary": "Obtenir Type",
+        "description": "Obtenir un type de ressource par son ID.",
+        "operationId": "obtenir_type_api_v1_types_ressource__id_type__get",
+        "parameters": [
+          {
+            "name": "id_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Type"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRessourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Types de Ressource"
+        ],
+        "summary": "Modifier Type",
+        "description": "Modifier un type de ressource.",
+        "operationId": "modifier_type_api_v1_types_ressource__id_type__put",
+        "parameters": [
+          {
+            "name": "id_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Type"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeRessourceUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRessourceResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Types de Ressource"
+        ],
+        "summary": "Supprimer Type",
+        "description": "Supprimer un type de ressource.",
+        "operationId": "supprimer_type_api_v1_types_ressource__id_type__delete",
+        "parameters": [
+          {
+            "name": "id_type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Type"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/utilisateurs/": {
+      "get": {
+        "tags": [
+          "Utilisateurs Systeme"
+        ],
+        "summary": "Lister Utilisateurs",
+        "description": "Lister les utilisateurs systeme.",
+        "operationId": "lister_utilisateurs_api_v1_utilisateurs__get",
+        "parameters": [
+          {
+            "name": "id_machine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UtilisateurSystemeResponse"
+                  },
+                  "title": "Response Lister Utilisateurs Api V1 Utilisateurs  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Utilisateurs Systeme"
+        ],
+        "summary": "Creer Utilisateur",
+        "description": "Creer un nouvel utilisateur systeme.",
+        "operationId": "creer_utilisateur_api_v1_utilisateurs__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UtilisateurSystemeCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurSystemeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/utilisateurs/{id_user}": {
+      "get": {
+        "tags": [
+          "Utilisateurs Systeme"
+        ],
+        "summary": "Obtenir Utilisateur",
+        "description": "Obtenir un utilisateur par son ID.",
+        "operationId": "obtenir_utilisateur_api_v1_utilisateurs__id_user__get",
+        "parameters": [
+          {
+            "name": "id_user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id User"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurSystemeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Utilisateurs Systeme"
+        ],
+        "summary": "Modifier Utilisateur",
+        "description": "Modifier un utilisateur systeme.",
+        "operationId": "modifier_utilisateur_api_v1_utilisateurs__id_user__put",
+        "parameters": [
+          {
+            "name": "id_user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id User"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UtilisateurSystemeUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UtilisateurSystemeResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Utilisateurs Systeme"
+        ],
+        "summary": "Supprimer Utilisateur",
+        "description": "Supprimer un utilisateur systeme.",
+        "operationId": "supprimer_utilisateur_api_v1_utilisateurs__id_user__delete",
+        "parameters": [
+          {
+            "name": "id_user",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id User"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paquets/": {
+      "get": {
+        "tags": [
+          "Paquets"
+        ],
+        "summary": "Lister Paquets",
+        "description": "Lister tous les paquets.",
+        "operationId": "lister_paquets_api_v1_paquets__get",
+        "parameters": [
+          {
+            "name": "skip",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 0,
+              "title": "Skip"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PaquetResponse"
+                  },
+                  "title": "Response Lister Paquets Api V1 Paquets  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Paquets"
+        ],
+        "summary": "Creer Paquet",
+        "description": "Creer un nouveau paquet.",
+        "operationId": "creer_paquet_api_v1_paquets__post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaquetCreate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaquetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/paquets/{id_paquet}": {
+      "get": {
+        "tags": [
+          "Paquets"
+        ],
+        "summary": "Obtenir Paquet",
+        "description": "Obtenir un paquet par son ID.",
+        "operationId": "obtenir_paquet_api_v1_paquets__id_paquet__get",
+        "parameters": [
+          {
+            "name": "id_paquet",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Paquet"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaquetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Paquets"
+        ],
+        "summary": "Modifier Paquet",
+        "description": "Modifier un paquet existant.",
+        "operationId": "modifier_paquet_api_v1_paquets__id_paquet__put",
+        "parameters": [
+          {
+            "name": "id_paquet",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Paquet"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaquetUpdate"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaquetResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Paquets"
+        ],
+        "summary": "Supprimer Paquet",
+        "description": "Supprimer un paquet.",
+        "operationId": "supprimer_paquet_api_v1_paquets__id_paquet__delete",
+        "parameters": [
+          {
+            "name": "id_paquet",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Id Paquet"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collecte/lancer": {
+      "post": {
+        "tags": [
+          "Collecte"
+        ],
+        "summary": "Lancer Collecte",
+        "description": "Lance une collecte de metriques manuellement.",
+        "operationId": "lancer_collecte_api_v1_collecte_lancer_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CollecteRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CollecteResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/collecte/statut": {
+      "get": {
+        "tags": [
+          "Collecte"
+        ],
+        "summary": "Statut Collecte",
+        "description": "Retourne le statut du scheduler de collecte.",
+        "operationId": "statut_collecte_api_v1_collecte_statut_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exports/metriques": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "summary": "Exporter Metriques",
+        "description": "Exporter les metriques en CSV ou JSON.",
+        "operationId": "exporter_metriques_api_v1_exports_metriques_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(csv|json)$",
+              "default": "csv",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "id_machine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "id_type_ressource",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Type Ressource"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exports/couts": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "summary": "Exporter Couts",
+        "description": "Exporter les couts en CSV ou JSON.",
+        "operationId": "exporter_couts_api_v1_exports_couts_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(csv|json)$",
+              "default": "csv",
+              "title": "Format"
+            }
+          },
+          {
+            "name": "id_machine",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id Machine"
+            }
+          },
+          {
+            "name": "periode",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Periode"
+            }
+          },
+          {
+            "name": "date_debut",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Debut"
+            }
+          },
+          {
+            "name": "date_fin",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Date Fin"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/exports/machines": {
+      "get": {
+        "tags": [
+          "Exports"
+        ],
+        "summary": "Exporter Machines",
+        "description": "Exporter la liste des machines virtuelles.",
+        "operationId": "exporter_machines_api_v1_exports_machines_get",
+        "parameters": [
+          {
+            "name": "format",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(csv|json)$",
+              "default": "csv",
+              "title": "Format"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/": {
+      "get": {
+        "tags": [
+          "Root"
+        ],
+        "summary": "Root",
+        "description": "Page d'accueil de l'API.",
+        "operationId": "root__get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "Health"
+        ],
+        "summary": "Health Check",
+        "description": "Verification de l'etat de l'API.",
+        "operationId": "health_check_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "CollecteRequest": {
+        "properties": {
+          "id_machine": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Machine"
+          },
+          "password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Password"
+          }
+        },
+        "type": "object",
+        "title": "CollecteRequest"
+      },
+      "CollecteResponse": {
+        "properties": {
+          "success": {
+            "type": "boolean",
+            "title": "Success"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "type": "object",
+        "required": [
+          "success",
+          "message"
+        ],
+        "title": "CollecteResponse"
+      },
+      "CoutDetail": {
+        "properties": {
+          "montant": {
+            "type": "number",
+            "title": "Montant",
+            "description": "Montant du cout en EUR"
+          },
+          "periode": {
+            "type": "string",
+            "enum": [
+              "heure",
+              "jour",
+              "mois",
+              "annee"
+            ],
+            "title": "Periode",
+            "description": "Periode du calcul"
+          },
+          "date_debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Fin"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine"
+          },
+          "id_regle": {
+            "type": "integer",
+            "title": "Id Regle"
+          },
+          "id_cout": {
+            "type": "integer",
+            "title": "Id Cout"
+          },
+          "date_calcul": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Calcul"
+          },
+          "nom_machine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Machine"
+          },
+          "type_ressource": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ressource"
+          },
+          "cout_unitaire": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cout Unitaire"
+          }
+        },
+        "type": "object",
+        "required": [
+          "montant",
+          "periode",
+          "date_debut",
+          "date_fin",
+          "id_machine",
+          "id_regle",
+          "id_cout",
+          "date_calcul"
+        ],
+        "title": "CoutDetail",
+        "description": "Response avec les informations enrichies."
+      },
+      "CoutDetailEstimation": {
+        "properties": {
+          "type_ressource": {
+            "type": "string",
+            "title": "Type Ressource"
+          },
+          "valeur_moyenne": {
+            "type": "number",
+            "title": "Valeur Moyenne"
+          },
+          "unite": {
+            "type": "string",
+            "title": "Unite"
+          },
+          "cout_unitaire": {
+            "type": "number",
+            "title": "Cout Unitaire"
+          },
+          "montant": {
+            "type": "number",
+            "title": "Montant"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_ressource",
+          "valeur_moyenne",
+          "unite",
+          "cout_unitaire",
+          "montant"
+        ],
+        "title": "CoutDetailEstimation"
+      },
+      "CoutEstimation": {
+        "properties": {
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine"
+          },
+          "periode": {
+            "type": "string",
+            "enum": [
+              "heure",
+              "jour",
+              "mois",
+              "annee"
+            ],
+            "title": "Periode",
+            "default": "mois"
+          },
+          "date_debut": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Fin"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_machine"
+        ],
+        "title": "CoutEstimation",
+        "description": "Schema pour une demande d'estimation de cout."
+      },
+      "CoutEstimationResponse": {
+        "properties": {
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine"
+          },
+          "nom_machine": {
+            "type": "string",
+            "title": "Nom Machine"
+          },
+          "periode": {
+            "type": "string",
+            "title": "Periode"
+          },
+          "date_debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Fin"
+          },
+          "details": {
+            "items": {
+              "$ref": "#/components/schemas/CoutDetailEstimation"
+            },
+            "type": "array",
+            "title": "Details"
+          },
+          "total": {
+            "type": "number",
+            "title": "Total"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id_machine",
+          "nom_machine",
+          "periode",
+          "date_debut",
+          "date_fin",
+          "details",
+          "total"
+        ],
+        "title": "CoutEstimationResponse",
+        "description": "Response pour une estimation de cout."
+      },
+      "CoutResponse": {
+        "properties": {
+          "montant": {
+            "type": "number",
+            "title": "Montant",
+            "description": "Montant du cout en EUR"
+          },
+          "periode": {
+            "type": "string",
+            "enum": [
+              "heure",
+              "jour",
+              "mois",
+              "annee"
+            ],
+            "title": "Periode",
+            "description": "Periode du calcul"
+          },
+          "date_debut": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Debut"
+          },
+          "date_fin": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Fin"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine"
+          },
+          "id_regle": {
+            "type": "integer",
+            "title": "Id Regle"
+          },
+          "id_cout": {
+            "type": "integer",
+            "title": "Id Cout"
+          },
+          "date_calcul": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Calcul"
+          }
+        },
+        "type": "object",
+        "required": [
+          "montant",
+          "periode",
+          "date_debut",
+          "date_fin",
+          "id_machine",
+          "id_regle",
+          "id_cout",
+          "date_calcul"
+        ],
+        "title": "CoutResponse"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "MachineVirtuelleCreate": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom",
+            "description": "Nom de la machine virtuelle"
+          },
+          "adresse_ip": {
+            "type": "string",
+            "maxLength": 45,
+            "title": "Adresse Ip",
+            "description": "Adresse IP de la VM"
+          },
+          "os": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Os",
+            "description": "Systeme d'exploitation"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/StatutVM",
+            "description": "Statut: active, inactive, maintenance",
+            "default": "active"
+          },
+          "ssh_username": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Username",
+            "description": "Utilisateur SSH",
+            "default": "ecloud"
+          },
+          "ssh_password": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Password",
+            "description": "Mot de passe SSH"
+          },
+          "ssh_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Port",
+            "description": "Port SSH",
+            "default": 22
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "adresse_ip",
+          "os"
+        ],
+        "title": "MachineVirtuelleCreate"
+      },
+      "MachineVirtuelleDetail": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom",
+            "description": "Nom de la machine virtuelle"
+          },
+          "adresse_ip": {
+            "type": "string",
+            "maxLength": 45,
+            "title": "Adresse Ip",
+            "description": "Adresse IP de la VM"
+          },
+          "os": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Os",
+            "description": "Systeme d'exploitation"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/StatutVM",
+            "description": "Statut: active, inactive, maintenance",
+            "default": "active"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine"
+          },
+          "date_creation": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Creation"
+          },
+          "ssh_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Username"
+          },
+          "ssh_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Port",
+            "default": 22
+          },
+          "ssh_configured": {
+            "type": "boolean",
+            "title": "Ssh Configured",
+            "default": true
+          },
+          "nombre_utilisateurs": {
+            "type": "integer",
+            "title": "Nombre Utilisateurs",
+            "default": 0
+          },
+          "nombre_metriques": {
+            "type": "integer",
+            "title": "Nombre Metriques",
+            "default": 0
+          },
+          "derniere_collecte": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Derniere Collecte"
+          },
+          "paquets": {
+            "items": {
+              "$ref": "#/components/schemas/PaquetResponse"
+            },
+            "type": "array",
+            "title": "Paquets",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "adresse_ip",
+          "os",
+          "id_machine",
+          "date_creation"
+        ],
+        "title": "MachineVirtuelleDetail",
+        "description": "Response avec les relations incluses."
+      },
+      "MachineVirtuelleResponse": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom",
+            "description": "Nom de la machine virtuelle"
+          },
+          "adresse_ip": {
+            "type": "string",
+            "maxLength": 45,
+            "title": "Adresse Ip",
+            "description": "Adresse IP de la VM"
+          },
+          "os": {
+            "type": "string",
+            "maxLength": 100,
+            "title": "Os",
+            "description": "Systeme d'exploitation"
+          },
+          "statut": {
+            "$ref": "#/components/schemas/StatutVM",
+            "description": "Statut: active, inactive, maintenance",
+            "default": "active"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine"
+          },
+          "date_creation": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Date Creation"
+          },
+          "ssh_username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Username"
+          },
+          "ssh_port": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ssh Port",
+            "default": 22
+          },
+          "ssh_configured": {
+            "type": "boolean",
+            "title": "Ssh Configured",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "adresse_ip",
+          "os",
+          "id_machine",
+          "date_creation"
+        ],
+        "title": "MachineVirtuelleResponse"
+      },
+      "MetriqueCreate": {
+        "properties": {
+          "valeur": {
+            "type": "number",
+            "title": "Valeur",
+            "description": "Valeur de la metrique"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine",
+            "description": "ID de la machine virtuelle"
+          },
+          "id_type_ressource": {
+            "type": "integer",
+            "title": "Id Type Ressource",
+            "description": "ID du type de ressource"
+          },
+          "id_user": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id User",
+            "description": "ID de l'utilisateur systeme"
+          },
+          "id_paquet": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Paquet",
+            "description": "ID du paquet"
+          },
+          "timestamp": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valeur",
+          "id_machine",
+          "id_type_ressource"
+        ],
+        "title": "MetriqueCreate"
+      },
+      "MetriqueDetail": {
+        "properties": {
+          "valeur": {
+            "type": "number",
+            "title": "Valeur",
+            "description": "Valeur de la metrique"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine",
+            "description": "ID de la machine virtuelle"
+          },
+          "id_type_ressource": {
+            "type": "integer",
+            "title": "Id Type Ressource",
+            "description": "ID du type de ressource"
+          },
+          "id_user": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id User",
+            "description": "ID de l'utilisateur systeme"
+          },
+          "id_paquet": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Paquet",
+            "description": "ID du paquet"
+          },
+          "id_metrique": {
+            "type": "integer",
+            "title": "Id Metrique"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          },
+          "nom_machine": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Machine"
+          },
+          "type_ressource_nom": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ressource Nom"
+          },
+          "type_ressource_unite": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Ressource Unite"
+          },
+          "nom_utilisateur": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Utilisateur"
+          },
+          "nom_paquet": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Paquet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valeur",
+          "id_machine",
+          "id_type_ressource",
+          "id_metrique",
+          "timestamp"
+        ],
+        "title": "MetriqueDetail",
+        "description": "Response avec les informations de la machine et du type de ressource."
+      },
+      "MetriqueResponse": {
+        "properties": {
+          "valeur": {
+            "type": "number",
+            "title": "Valeur",
+            "description": "Valeur de la metrique"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine",
+            "description": "ID de la machine virtuelle"
+          },
+          "id_type_ressource": {
+            "type": "integer",
+            "title": "Id Type Ressource",
+            "description": "ID du type de ressource"
+          },
+          "id_user": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id User",
+            "description": "ID de l'utilisateur systeme"
+          },
+          "id_paquet": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Paquet",
+            "description": "ID du paquet"
+          },
+          "id_metrique": {
+            "type": "integer",
+            "title": "Id Metrique"
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Timestamp"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valeur",
+          "id_machine",
+          "id_type_ressource",
+          "id_metrique",
+          "timestamp"
+        ],
+        "title": "MetriqueResponse"
+      },
+      "PaquetCreate": {
+        "properties": {
+          "nom_paquet": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom Paquet",
+            "description": "Nom du paquet"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Version du paquet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom_paquet"
+        ],
+        "title": "PaquetCreate"
+      },
+      "PaquetResponse": {
+        "properties": {
+          "nom_paquet": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom Paquet",
+            "description": "Nom du paquet"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version",
+            "description": "Version du paquet"
+          },
+          "id_paquet": {
+            "type": "integer",
+            "title": "Id Paquet"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom_paquet",
+          "id_paquet"
+        ],
+        "title": "PaquetResponse"
+      },
+      "PaquetUpdate": {
+        "properties": {
+          "nom_paquet": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom Paquet"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "title": "PaquetUpdate"
+      },
+      "RegleCoutCreate": {
+        "properties": {
+          "cout_unitaire": {
+            "type": "number",
+            "title": "Cout Unitaire",
+            "description": "Cout unitaire (ex: EUR/CPU/heure)"
+          },
+          "unite": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Unite",
+            "description": "Unite du cout"
+          },
+          "id_type_ressource": {
+            "type": "integer",
+            "title": "Id Type Ressource"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cout_unitaire",
+          "unite",
+          "id_type_ressource"
+        ],
+        "title": "RegleCoutCreate"
+      },
+      "RegleCoutResponse": {
+        "properties": {
+          "cout_unitaire": {
+            "type": "number",
+            "title": "Cout Unitaire",
+            "description": "Cout unitaire (ex: EUR/CPU/heure)"
+          },
+          "unite": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Unite",
+            "description": "Unite du cout"
+          },
+          "id_type_ressource": {
+            "type": "integer",
+            "title": "Id Type Ressource"
+          },
+          "id_regle": {
+            "type": "integer",
+            "title": "Id Regle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "cout_unitaire",
+          "unite",
+          "id_type_ressource",
+          "id_regle"
+        ],
+        "title": "RegleCoutResponse"
+      },
+      "RegleCoutUpdate": {
+        "properties": {
+          "cout_unitaire": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cout Unitaire"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          },
+          "id_type_ressource": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Type Ressource"
+          }
+        },
+        "type": "object",
+        "title": "RegleCoutUpdate"
+      },
+      "StatutVM": {
+        "type": "string",
+        "enum": [
+          "active",
+          "inactive",
+          "maintenance"
+        ],
+        "title": "StatutVM"
+      },
+      "TypeRessourceCreate": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Nom",
+            "description": "Nom de la ressource (CPU, RAM, DISQUE)"
+          },
+          "unite": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Unite",
+            "description": "Unite de mesure (%, MB, GB)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "unite"
+        ],
+        "title": "TypeRessourceCreate"
+      },
+      "TypeRessourceResponse": {
+        "properties": {
+          "nom": {
+            "type": "string",
+            "maxLength": 50,
+            "title": "Nom",
+            "description": "Nom de la ressource (CPU, RAM, DISQUE)"
+          },
+          "unite": {
+            "type": "string",
+            "maxLength": 20,
+            "title": "Unite",
+            "description": "Unite de mesure (%, MB, GB)"
+          },
+          "id_type": {
+            "type": "integer",
+            "title": "Id Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom",
+          "unite",
+          "id_type"
+        ],
+        "title": "TypeRessourceResponse"
+      },
+      "TypeRessourceUpdate": {
+        "properties": {
+          "nom": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom"
+          },
+          "unite": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Unite"
+          }
+        },
+        "type": "object",
+        "title": "TypeRessourceUpdate"
+      },
+      "UtilisateurSystemeCreate": {
+        "properties": {
+          "nom_user": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom User",
+            "description": "Nom de l'utilisateur systeme"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine",
+            "description": "ID de la machine virtuelle"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom_user",
+          "id_machine"
+        ],
+        "title": "UtilisateurSystemeCreate"
+      },
+      "UtilisateurSystemeResponse": {
+        "properties": {
+          "nom_user": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Nom User",
+            "description": "Nom de l'utilisateur systeme"
+          },
+          "id_machine": {
+            "type": "integer",
+            "title": "Id Machine",
+            "description": "ID de la machine virtuelle"
+          },
+          "id_user": {
+            "type": "integer",
+            "title": "Id User"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nom_user",
+          "id_machine",
+          "id_user"
+        ],
+        "title": "UtilisateurSystemeResponse"
+      },
+      "UtilisateurSystemeUpdate": {
+        "properties": {
+          "nom_user": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 255
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nom User"
+          },
+          "id_machine": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id Machine"
+          }
+        },
+        "type": "object",
+        "title": "UtilisateurSystemeUpdate"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      }
+    }
+  }
+}

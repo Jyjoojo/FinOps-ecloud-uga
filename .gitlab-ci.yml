@@ -1,0 +1,69 @@
+stages:
+  - test
+  - build
+  - deploy
+
+variables:
+  npm_config_cache: "$CI_PROJECT_DIR/.npm"
+  NODE_ENV: "test"
+
+cache:
+  key:
+    files:
+      - frontend/finops-ecloud-uga/package-lock.json
+  paths:
+    - frontend/finops-ecloud-uga/.npm/
+    - frontend/finops-ecloud-uga/node_modules/
+
+# Test stage - Run Jest tests
+test:jest:
+  stage: test
+  image: node:20-alpine
+  script:
+    - cd frontend/finops-ecloud-uga
+    - npm ci
+    - npm run test -- --coverage --watchAll=false
+  coverage: '/Lines\s*:\s*(\d+\.\d+)%/'
+  artifacts:
+    when: always
+    reports:
+      junit: frontend/finops-ecloud-uga/coverage/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: frontend/finops-ecloud-uga/coverage/cobertura-coverage.xml
+    paths:
+      - frontend/finops-ecloud-uga/coverage/
+    expire_in: 30 days
+  only:
+    - merge_requests
+    - main
+    - develop
+
+# Lint stage
+lint:eslint:
+  stage: test
+  image: node:20-alpine
+  script:
+    - cd frontend/finops-ecloud-uga
+    - npm ci
+    - npm run lint
+  only:
+    - merge_requests
+    - main
+    - develop
+
+# Build stage
+build:next:
+  stage: build
+  image: node:20-alpine
+  script:
+    - cd frontend/finops-ecloud-uga
+    - npm ci
+    - npm run build
+  artifacts:
+    paths:
+      - frontend/finops-ecloud-uga/.next/
+    expire_in: 1 day
+  only:
+    - main
+    - develop

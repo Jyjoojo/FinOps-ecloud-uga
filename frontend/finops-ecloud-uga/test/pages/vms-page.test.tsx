@@ -12,8 +12,8 @@ jest.mock("next/link", () => {
   return Link;
 });
 
-// Mock lib/api — Jest utilisera lib/__mocks__/api.ts automatiquement
-jest.mock("@/lib/api");
+// @/lib/api est résolu vers lib/__mocks__/api.ts via jest.config moduleNameMapper
+// Pas besoin de jest.mock ici — l'import dans VmListClient utilise déjà le mock
 
 describe("Page: VMs List", () => {
   it("renders VmListClient without crashing", () => {

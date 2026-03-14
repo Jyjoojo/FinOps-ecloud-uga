@@ -1,12 +1,7 @@
+import React from "react";
 import { render, screen } from "@testing-library/react";
 import { MetricsHistoryClient } from "@/components/metrics-history-client";
 import { MOCK_METRICS } from "@/lib/mock-data";
-
-// Mock lib/api
-jest.mock("@/lib/api", () => ({
-  metriquesApi:   { details: jest.fn().mockResolvedValue([]) },
-  adaptMetriques: jest.fn(() => []),
-}));
 
 // Mock recharts
 jest.mock("recharts", () => {
@@ -22,19 +17,19 @@ jest.mock("recharts", () => {
 const allMetrics = Object.values(MOCK_METRICS).flat();
 
 describe("Page: Metrics History", () => {
-  it("renders the page without crashing", () => {
+  it("renders MetricsHistoryClient without crashing", () => {
     const { container } = render(<MetricsHistoryClient initialMetrics={allMetrics} />);
     expect(container).toBeInTheDocument();
-  });
-
-  it("renders document element", () => {
-    const { container } = render(<MetricsHistoryClient initialMetrics={allMetrics} />);
-    expect(container.firstChild).toBeTruthy();
   });
 
   it("renders the Metrics Explorer heading", () => {
     render(<MetricsHistoryClient initialMetrics={allMetrics} />);
     expect(screen.getByText("Metrics Explorer")).toBeInTheDocument();
+  });
+
+  it("renders Global Resource Utilization section", () => {
+    render(<MetricsHistoryClient initialMetrics={allMetrics} />);
+    expect(screen.getByText("Global Resource Utilization")).toBeInTheDocument();
   });
 
   it("flattens and sorts metrics correctly", () => {
@@ -53,14 +48,13 @@ describe("Page: Metrics History", () => {
       (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
     );
     for (let i = 1; i < sorted.length; i++) {
-      const prev = new Date(sorted[i - 1].timestamp).getTime();
-      const curr = new Date(sorted[i].timestamp).getTime();
-      expect(prev).toBeLessThanOrEqual(curr);
+      expect(new Date(sorted[i - 1].timestamp).getTime())
+        .toBeLessThanOrEqual(new Date(sorted[i].timestamp).getTime());
     }
   });
 
-  it("renders time range selector", () => {
-    render(<MetricsHistoryClient initialMetrics={allMetrics} />);
-    expect(screen.getByText("Global Resource Utilization")).toBeInTheDocument();
+  it("renders empty state with no metrics", () => {
+    render(<MetricsHistoryClient initialMetrics={[]} />);
+    expect(screen.getByText(/No historical data/)).toBeInTheDocument();
   });
 });

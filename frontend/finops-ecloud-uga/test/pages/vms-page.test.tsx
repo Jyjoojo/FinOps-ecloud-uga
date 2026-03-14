@@ -1,31 +1,36 @@
+import React from "react";
 import { render, screen } from "@testing-library/react";
-import { MOCK_VMS } from "@/lib/mock-data";
 import { VmListClient } from "@/components/vm-list-client";
+import { MOCK_VMS } from "@/lib/mock-data";
 
-// Mock lib/api
-jest.mock("@/lib/api", () => ({
-  machinesApi:  { lister: jest.fn().mockResolvedValue([]), creer: jest.fn() },
-  adaptMachine: jest.fn((m) => m),
-  adaptStatut:  jest.fn(() => "running"),
-}));
+// Mock next/link
+jest.mock("next/link", () => {
+  const Link = ({ children, href }: { children: React.ReactNode; href: string }) => (
+    <a href={href}>{children}</a>
+  );
+  Link.displayName = "Link";
+  return Link;
+});
 
-// Mock next/navigation
-jest.mock("next/navigation", () => ({ useRouter: () => ({ push: jest.fn() }) }));
+// Mock lib/api — Jest utilisera lib/__mocks__/api.ts automatiquement
+jest.mock("@/lib/api");
 
 describe("Page: VMs List", () => {
-  it("renders VmListClient with mock VMs", () => {
+  it("renders VmListClient without crashing", () => {
     const { container } = render(<VmListClient initialVms={MOCK_VMS} />);
     expect(container).toBeInTheDocument();
   });
 
-  it("renders all VM names from mock data", () => {
+  it("renders first VM name", () => {
     render(<VmListClient initialVms={MOCK_VMS} />);
     expect(screen.getByText(MOCK_VMS[0].name)).toBeInTheDocument();
   });
 
-  it("renders with mock data available", () => {
+  it("renders all VM names", () => {
     render(<VmListClient initialVms={MOCK_VMS} />);
-    expect(MOCK_VMS.length).toBeGreaterThan(0);
+    MOCK_VMS.forEach((vm) => {
+      expect(screen.getByText(vm.name)).toBeInTheDocument();
+    });
   });
 
   it("renders empty state when no VMs", () => {
@@ -36,5 +41,9 @@ describe("Page: VMs List", () => {
   it("renders provision button", () => {
     render(<VmListClient initialVms={MOCK_VMS} />);
     expect(screen.getByText("Nouvelle machine")).toBeInTheDocument();
+  });
+
+  it("mock data has VMs", () => {
+    expect(MOCK_VMS.length).toBeGreaterThan(0);
   });
 });

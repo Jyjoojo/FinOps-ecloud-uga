@@ -1,29 +1,20 @@
+import React from "react";
 import { render, screen } from "@testing-library/react";
-import { MOCK_DASHBOARD_SUMMARY } from "@/lib/mock-data";
-
-// Mock lib/api — costs page utilise ces appels
-jest.mock("@/lib/api", () => ({
-  machinesApi: { lister: jest.fn().mockResolvedValue([]) },
-  coutsApi:    { lister: jest.fn().mockResolvedValue([]) },
-}));
-
-// On teste le comportement visuel attendu via les composants fils
-// sans dépendre du Server Component async
 import { StatCard } from "@/components/stat-card";
 import { DollarSign } from "lucide-react";
-import React from "react";
+import { MOCK_DASHBOARD_SUMMARY, MOCK_COST_BREAKDOWN } from "@/lib/mock-data";
 
 describe("Page: Cost Analysis", () => {
   const summary = MOCK_DASHBOARD_SUMMARY;
 
-  it("StatCard affiche le coût mensuel estimé", () => {
+  it("renders estimated monthly cost", () => {
     const cost = `$${(summary.totalCost * 730).toFixed(2)}`;
     render(<StatCard title="Estimated Monthly" value={cost} icon={<DollarSign className="w-5 h-5" />} />);
     expect(screen.getByText("Estimated Monthly")).toBeInTheDocument();
     expect(screen.getByText(cost)).toBeInTheDocument();
   });
 
-  it("calcule correctement le coût mensuel depuis le mock", () => {
+  it("calcule correctement le coût mensuel", () => {
     const expected = summary.totalCost * 730;
     expect(expected).toBeGreaterThan(0);
     expect(typeof expected).toBe("number");
@@ -33,19 +24,28 @@ describe("Page: Cost Analysis", () => {
     expect(summary.totalCost).toBeGreaterThan(0);
   });
 
-  it("le header Cost Analysis est le bon titre de page", () => {
-    const div = document.createElement("h1");
-    div.textContent = "Cost Analysis";
-    document.body.appendChild(div);
-    expect(screen.getByText("Cost Analysis")).toBeInTheDocument();
-    document.body.removeChild(div);
+  it("mock cost breakdown a des données", () => {
+    expect(MOCK_COST_BREAKDOWN.length).toBeGreaterThan(0);
   });
 
-  it("affiche +2.4% vs last month dans le mock", () => {
-    const div = document.createElement("span");
-    div.textContent = "+2.4% vs last month";
-    document.body.appendChild(div);
-    expect(screen.getByText("+2.4% vs last month")).toBeInTheDocument();
-    document.body.removeChild(div);
+  it("cost breakdown a les bons champs", () => {
+    const first = MOCK_COST_BREAKDOWN[0];
+    expect(first).toHaveProperty("name");
+    expect(first).toHaveProperty("compute");
+    expect(first).toHaveProperty("storage");
+    expect(first).toHaveProperty("network");
+  });
+
+  it("affiche trend indicator +2.4%", () => {
+    render(
+      <StatCard
+        title="Estimated Monthly"
+        value={`$${(summary.totalCost * 730).toFixed(2)}`}
+        icon={<DollarSign className="w-5 h-5" />}
+        trend={{ value: 2.4, isPositive: true }}
+      />
+    );
+    expect(screen.getByText("+2.4%")).toBeInTheDocument();
+    expect(screen.getByText("vs last month")).toBeInTheDocument();
   });
 });

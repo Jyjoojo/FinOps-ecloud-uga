@@ -1,27 +1,37 @@
+import React from "react";
 import { render, screen } from "@testing-library/react";
 import { ExportsClient } from "@/components/exports-client";
 
-// Mock lib/api — pas utilisé dans ExportsClient mais évite les erreurs d'import
-jest.mock("@/lib/api", () => ({}));
+// Mock fetch global (utilisé dans ExportsClient pour la collecte)
+global.fetch = jest.fn().mockResolvedValue({
+  ok: true,
+  json: jest.fn().mockResolvedValue({ success: true, message: "OK" }),
+});
 
 describe("Page: Exports", () => {
-  it("renders the page without crashing", () => {
+  it("renders without crashing", () => {
     const { container } = render(<ExportsClient />);
     expect(container).toBeInTheDocument();
   });
 
-  it("renders document element", () => {
-    const { container } = render(<ExportsClient />);
-    expect(container.firstChild).toBeTruthy();
-  });
-
-  it("renders export buttons", () => {
-    render(<ExportsClient />);
-    expect(screen.getByText("Download CSV")).toBeInTheDocument();
-  });
-
-  it("renders the Data Exports heading", () => {
+  it("renders Data Exports heading", () => {
     render(<ExportsClient />);
     expect(screen.getByText("Data Exports")).toBeInTheDocument();
+  });
+
+  it("renders Monthly Cost Report card", () => {
+    render(<ExportsClient />);
+    expect(screen.getByText("Métriques de consommation")).toBeInTheDocument();
+  });
+
+  it("renders export CSV buttons", () => {
+    render(<ExportsClient />);
+    const csvButtons = screen.getAllByText("Download CSV");
+    expect(csvButtons.length).toBeGreaterThan(0);
+  });
+
+  it("renders Lancer la collecte button", () => {
+    render(<ExportsClient />);
+    expect(screen.getByText("Lancer la collecte")).toBeInTheDocument();
   });
 });

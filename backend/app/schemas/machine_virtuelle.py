@@ -1,7 +1,8 @@
 from pydantic import BaseModel, Field
 from datetime import datetime
-from typing import Optional
-
+from typing import List, Optional
+from app.models.machine_virtuelle import StatutVM
+from app.schemas.paquet import PaquetResponse
 
 # ---------- Machine Virtuelle ----------
 
@@ -9,7 +10,7 @@ class MachineVirtuelleBase(BaseModel):
     nom: str = Field(..., max_length=255, description="Nom de la machine virtuelle")
     adresse_ip: str = Field(..., max_length=45, description="Adresse IP de la VM")
     os: str = Field(..., max_length=100, description="Systeme d'exploitation")
-    statut: str = Field(default="active", description="Statut: active, inactive, maintenance")
+    statut: StatutVM = Field(default=StatutVM.ACTIVE, description="Statut: active, inactive, maintenance")
 
 
 class MachineVirtuelleCreate(MachineVirtuelleBase):
@@ -49,7 +50,7 @@ class MachineVirtuelleResponse(MachineVirtuelleBase):
             date_creation=machine.date_creation,
             ssh_username=machine.ssh_username,
             ssh_port=machine.ssh_port,
-            ssh_configured=bool(machine.ssh_password),
+            ssh_configured=True,
         )
 
 
@@ -58,6 +59,7 @@ class MachineVirtuelleDetail(MachineVirtuelleResponse):
     nombre_utilisateurs: int = 0
     nombre_metriques: int = 0
     derniere_collecte: Optional[datetime] = None
+    paquets: List[PaquetResponse] = []
 
     model_config = {"from_attributes": True}
 

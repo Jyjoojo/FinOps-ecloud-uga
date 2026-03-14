@@ -1,6 +1,7 @@
 from sqlalchemy import Column, Integer, String, DateTime, Enum as SQLEnum
 from sqlalchemy.orm import relationship
 from datetime import datetime, timezone
+from app.models.paquet import machine_paquet_association
 import enum
 
 from app.database import Base
@@ -25,7 +26,9 @@ class MachineVirtuelle(Base):
         nullable=False,
     )
     statut = Column(
-        String(20), default="active", nullable=False
+        SQLEnum(StatutVM), 
+        default=StatutVM.ACTIVE, 
+        nullable=False
     )
     
     # Credentials SSH
@@ -41,6 +44,11 @@ class MachineVirtuelle(Base):
     )
     couts = relationship(
         "Cout", back_populates="machine", cascade="all, delete-orphan"
+    )
+    paquets = relationship(
+        "Paquet", 
+        secondary=machine_paquet_association, 
+        back_populates="machines"
     )
 
     def __repr__(self):

@@ -63,18 +63,9 @@ def collect_for_machine(
     machine: MachineVirtuelle,
     password: str = None,
 ) -> bool:
-    """
-    Collecte les metriques pour une machine virtuelle specifique.
-    
-    Priorite pour le mot de passe :
-    1. Parametre `password` (passe dans l'API)
-    2. `machine.ssh_password` (stocke en base)
-    3. Cle SSH (~/.ssh/id_rsa)
-    """
+
     logger.info("Debut collecte pour %s (%s)", machine.nom, machine.adresse_ip)
 
-    # Utilise le password fourni, sinon celui stocke en base
-    ssh_password = password or machine.ssh_password
     ssh_username = machine.ssh_username or "ecloud"
     ssh_port = machine.ssh_port or 22
 
@@ -82,7 +73,7 @@ def collect_for_machine(
         host=machine.adresse_ip,
         port=ssh_port,
         username=ssh_username,
-        password=ssh_password,
+        password=password,
     )
     data = collector.collect_all()
 
@@ -126,9 +117,14 @@ def collect_for_machine(
         for nom_user in data.utilisateurs:
             get_or_create_user(db, nom_user, machine.id_machine)
 
+        # Gestion des Paquets et de l'association
+        current_machine_packages = []
         # Paquets
         for pkg in data.paquets:
-            get_or_create_paquet(db, pkg["nom"], pkg.get("version"))
+            db_paquet = get_or_create_paquet(db, pkg["nom"], pkg.get("version"))
+            current_machine_packages.append(db_paquet)
+        # Mise à jour de la relation Many-to-Many
+        machine.paquets = current_machine_packages # Remplace la liste par la nouvelle
 
         db.commit()
         logger.info("Collecte reussie pour %s", machine.nom)

@@ -56,7 +56,7 @@ def obtenir_machine(id_machine: int, db: Session = Depends(get_db)):
     if not machine:
         raise HTTPException(status_code=404, detail="Machine non trouvée")
     
-    derniere_metrique = db.query(Metrique).filter(Metrique.id_machine == id_machine).order_by(Metrique.horodatage.desc()).first()
+    derniere_metrique = db.query(Metrique).filter(Metrique.id_machine == id_machine).order_by(Metrique.timestamp.desc()).first()
     
     return MachineVirtuelleDetail(
         id_machine=machine.id_machine,
@@ -70,7 +70,8 @@ def obtenir_machine(id_machine: int, db: Session = Depends(get_db)):
         ssh_configured=True,
         nombre_utilisateurs=len(machine.utilisateurs),
         nombre_metriques=len(machine.metriques),
-        derniere_collecte=derniere_metrique.horodatage if derniere_metrique else None,
+        derniere_collecte=derniere_metrique.timestamp if derniere_metrique else None,
+        paquets=machine.paquets
     )
 
 @router.post("/", response_model=MachineVirtuelleResponse, status_code=status.HTTP_201_CREATED)

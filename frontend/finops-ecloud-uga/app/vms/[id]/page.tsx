@@ -1,21 +1,30 @@
 import { notFound } from "next/navigation";
-import { MOCK_VMS, MOCK_METRICS, MOCK_SYSTEM_USERS, MOCK_PACKAGES } from "@/lib/mock-data";
+import {
+  machinesApi, metriquesApi, utilisateursApi,
+  adaptMachine, adaptMetriques, adaptUtilisateur, adaptPaquet,
+} from "@/lib/api";
 import { VmDetailClient } from "@/components/vm-detail-client";
 
-interface Props {
-  params: Promise<{ id: string }>;
-}
+interface Props { params: Promise<{ id: string }> }
 
 export default async function VmDetailPage({ params }: Props) {
   const { id } = await params;
-  const vmId = parseInt(id, 10);
+  const idNum = parseInt(id, 10);
+  if (isNaN(idNum)) notFound();
 
-  const vm           = MOCK_VMS.find((v) => v.id === vmId);
-  if (!vm) notFound();
+  // Fetch en parallèle
+  const [machine, metriquesDetail, users] = await Promise.all([
+    machinesApi.obtenir(idNum).catch(() => null),
+    metriquesApi.details({ id_machine: idNum, limit: 500 }).catch(() => []),
+    utilisateursApi.lister({ id_machine: idNum }).catch(() => []),
+  ]);
 
-  const metrics      = MOCK_METRICS[vmId]      ?? [];
-  const systemUsers  = MOCK_SYSTEM_USERS[vmId] ?? [];
-  const packages     = MOCK_PACKAGES[vmId]     ?? [];
+  if (!machine) notFound();
+
+  const vm           = adaptMachine(machine);
+  const metrics      = adaptMetriques(metriquesDetail);
+  const systemUsers  = users.map(adaptUtilisateur);
+  const packages     = (machine.paquets ?? []).map(adaptPaquet);
 
   return (
     <VmDetailClient
@@ -25,9 +34,4 @@ export default async function VmDetailPage({ params }: Props) {
       packages={packages}
     />
   );
-}
-
-// Pre-render known VM ids
-export function generateStaticParams() {
-  return MOCK_VMS.map((v) => ({ id: String(v.id) }));
 }

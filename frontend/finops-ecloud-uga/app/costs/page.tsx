@@ -1,4 +1,4 @@
-import { machinesApi, coutsApi, adaptMachine } from "@/lib/api";
+import { machinesApi, coutsApi } from "@/lib/api";
 import { CostChart } from "@/components/cost-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, DollarSign, BarChart3 } from "lucide-react";

@@ -7,7 +7,7 @@ jest.mock("recharts", () => {
   const originalModule = jest.requireActual("recharts");
   return {
     ...originalModule,
-    ResponsiveContainer: ({ children }: any) => (
+    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
       <div className="responsive-container">{children}</div>
     ),
   };

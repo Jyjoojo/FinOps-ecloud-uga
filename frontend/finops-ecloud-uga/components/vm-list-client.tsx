@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Server, Plus, HardDrive, Cpu, MoreHorizontal, Loader2 } from "lucide-react";
+import { Server, Plus, MoreHorizontal, Loader2 } from "lucide-react";
 import { Button }    from "@/components/ui/button";
 import { Card }      from "@/components/ui/card";
 import {
@@ -128,7 +128,7 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
               </div>
 
               <div className="space-y-2">
-                <Label>Système d'exploitation</Label>
+                <Label>Système d&apos;exploitation</Label>
                 <Select onValueChange={(v) => form.setValue("os", v)} defaultValue={form.getValues("os")}>
                   <SelectTrigger><SelectValue placeholder="Sélectionnez un OS" /></SelectTrigger>
                   <SelectContent>

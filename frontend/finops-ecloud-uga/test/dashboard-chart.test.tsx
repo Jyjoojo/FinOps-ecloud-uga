@@ -7,7 +7,7 @@ jest.mock("recharts", () => {
   const originalModule = jest.requireActual("recharts");
   return {
     ...originalModule,
-    ResponsiveContainer: ({ children }: any) => (
+    ResponsiveContainer: ({ children }: { children: React.ReactNode }) => (
       <div className="responsive-container">{children}</div>
     ),
   };
@@ -27,7 +27,9 @@ describe("DashboardChart", () => {
 
   it("renders with correct dimensions styles", () => {
     const { container } = render(<DashboardChart data={mockData} />);
-    const chartDiv = container.querySelector("div.h-\\[350px\\]") || container.querySelector("[class*='h-']");
+    const chartDiv =
+      container.querySelector("div.h-\\[350px\\]") ||
+      container.querySelector("[class*='h-']");
     expect(chartDiv).toBeInTheDocument();
   });
 

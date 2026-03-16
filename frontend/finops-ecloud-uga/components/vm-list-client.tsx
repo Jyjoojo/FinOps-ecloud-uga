@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Server, Plus, HardDrive, Cpu, MoreHorizontal, Loader2 } from "lucide-react";
+import { Server, Plus, HardDrive, Cpu, MoreHorizontal, Loader2, AlertCircle } from "lucide-react";
 import { Button }   from "@/components/ui/button";
 import { Card }     from "@/components/ui/card";
 import {
@@ -20,46 +20,102 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { machinesApi, metriquesApi, coutsApi, adaptMachine, type StatutVM } from "@/lib/api";
+import { cn } from "@/lib/utils";
 import type { Vm } from "@/types";
 
+// ─── Validation ───────────────────────────────────────────────────────────────
+const IP_REGEX = /^(\d{1,3}\.){3}\d{1,3}$/;
+
 const formSchema = z.object({
-  nom:          z.string().min(1, "Le nom est requis"),
-  adresse_ip:   z.string().min(1, "L&apos;adresse IP est requise"),
-  os:           z.string().min(1, "L&apos;OS est requis"),
-  statut:       z.enum(["active", "inactive", "maintenance"]),
-  ssh_username: z.string().optional(),
-  ssh_password: z.string().optional(),
-  ssh_port:     z.coerce.number().optional(),
+  nom: z
+    .string()
+    .min(1, "Le nom est requis")
+    .min(2, "Au moins 2 caractères")
+    .max(255, "255 caractères maximum")
+    .regex(/^[a-zA-Z0-9._-]+$/, "Lettres, chiffres, tirets, points et underscores uniquement"),
+
+  adresse_ip: z
+    .string()
+    .min(1, "L'adresse IP est requise")
+    .regex(IP_REGEX, "Format invalide (ex: 10.0.1.15)")
+    .refine(
+      (ip) => ip.split(".").map(Number).every((p) => p >= 0 && p <= 255),
+      "Chaque octet doit être entre 0 et 255"
+    ),
+
+  os: z.string().min(1, "Le système d'exploitation est requis"),
+
+  statut: z.enum(["active", "inactive", "maintenance"], {
+    errorMap: () => ({ message: "Statut invalide" }),
+  }),
+
+  ssh_username: z.string().max(50, "50 caractères maximum").optional().or(z.literal("")),
+  ssh_password: z.string().max(255, "255 caractères maximum").optional().or(z.literal("")),
+  ssh_port: z.coerce
+    .number()
+    .int("Doit être un entier")
+    .min(1, "Port minimum : 1")
+    .max(65535, "Port maximum : 65535")
+    .optional(),
 });
 type FormValues = z.infer<typeof formSchema>;
 
-function statusDot(status: string) {
-  if (status === "running") return "bg-emerald-500";
-  if (status === "error")   return "bg-rose-500";
-  return "bg-slate-400";
+// ─── Helpers ──────────────────────────────────────────────────────────────────
+function statusDot(s: string) {
+  return s === "running" ? "bg-emerald-500" : s === "error" ? "bg-rose-500" : "bg-slate-400";
 }
-function statusLabel(status: string) {
-  if (status === "running") return "Running";
-  if (status === "stopped") return "Stopped";
-  return "Error";
+function statusLabel(s: string) {
+  return s === "running" ? "Running" : s === "stopped" ? "Stopped" : "Error";
 }
 
+function parseApiError(err: unknown): string {
+  if (!(err instanceof Error)) return "Une erreur inattendue est survenue.";
+  const msg = err.message;
+  try {
+    const parsed = JSON.parse(msg);
+    if (typeof parsed?.detail === "string") return parsed.detail;
+    if (Array.isArray(parsed?.detail)) {
+      return parsed.detail
+        .map((d: { loc?: string[]; msg?: string }) => `${d.loc?.slice(-1)[0] ?? "champ"} : ${d.msg}`)
+        .join(" · ");
+    }
+  } catch { /* pas du JSON */ }
+  if (msg.includes("409")) return "Une machine avec cette adresse IP existe déjà.";
+  if (msg.includes("422")) return "Données invalides. Vérifiez les champs du formulaire.";
+  if (msg.includes("500")) return "Erreur serveur. Réessayez dans quelques instants.";
+  if (msg.includes("Failed to fetch") || msg.includes("ECONNREFUSED"))
+    return "Impossible de joindre le serveur API. Vérifiez la connexion.";
+  return msg;
+}
+
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return (
+    <p className="flex items-center gap-1 text-xs mt-1" style={{ color: "hsl(var(--destructive))" }}>
+      <AlertCircle className="w-3 h-3 shrink-0" />{message}
+    </p>
+  );
+}
+
+// ─── Component ────────────────────────────────────────────────────────────────
 export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
-  const [vms, setVms]       = useState<Vm[]>(initialVms);
-  const [open, setOpen]     = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [vms, setVms]           = useState<Vm[]>(initialVms);
+  const [open, setOpen]         = useState(false);
+  const [loading, setLoading]   = useState(false);
+  const [apiError, setApiError] = useState<string | null>(null);
   const { toast } = useToast();
 
-  const form = useForm<FormValues>({
+  const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
     defaultValues: {
       nom: "", adresse_ip: "", os: "Ubuntu 22.04 LTS",
-      statut: "active", ssh_username: "ecloud", ssh_port: 22,
+      statut: "active", ssh_username: "ecloud", ssh_port: 22, ssh_password: "",
     },
   });
 
   const onSubmit = async (data: FormValues) => {
     setLoading(true);
+    setApiError(null);
     try {
       const created = await machinesApi.creer({
         nom: data.nom, adresse_ip: data.adresse_ip, os: data.os,
@@ -68,25 +124,31 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
         ssh_password: data.ssh_password || null,
         ssh_port: data.ssh_port ?? 22,
       });
-      // Récupérer les stats et le coût pour la nouvelle machine
       const [stats, coutTotal] = await Promise.all([
         metriquesApi.statistiques(created.id_machine).catch(() => null),
         coutsApi.total(created.id_machine, { periode: "mois" }).catch(() => null),
       ]);
-      const newVm = adaptMachine(created, stats ?? undefined, coutTotal?.total);
-      setVms((prev) => [newVm, ...prev]);
-      toast({ title: "Machine créée", description: `${data.nom} provisionnée avec succès.` });
+      setVms((prev) => [adaptMachine(created, stats ?? undefined, coutTotal?.total), ...prev]);
+      toast({ title: "Machine créée", description: `${data.nom} (${data.adresse_ip}) ajoutée avec succès.` });
       setOpen(false);
-      form.reset();
+      reset();
     } catch (err) {
-      toast({ title: "Erreur", description: err instanceof Error ? err.message : "Impossible de créer la machine." });
+      const message = parseApiError(err);
+      setApiError(message);
+      toast({ title: "Échec de la création", description: message });
     } finally {
       setLoading(false);
     }
   };
 
+  const handleOpenChange = (v: boolean) => {
+    setOpen(v);
+    if (!v) { reset(); setApiError(null); }
+  };
+
   return (
     <>
+      {/* En-tête */}
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h1 className="text-3xl font-display font-semibold" style={{ color: "hsl(var(--foreground))" }}>
@@ -97,35 +159,80 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
           </p>
         </div>
 
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
           <DialogTrigger asChild>
             <Button className="hover-elevate gap-2">
               <Plus className="w-4 h-4" /> Provision Instance
             </Button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-[520px]">
+
+          <DialogContent className="sm:max-w-[540px]">
             <DialogHeader>
-              <DialogTitle className="font-display">Nouvelle Machine Virtuelle</DialogTitle>
-              <DialogDescription>Enregistrez une VM dans le système de suivi FinOps.</DialogDescription>
+              <DialogTitle className="font-display text-xl">Nouvelle Machine Virtuelle</DialogTitle>
+              <DialogDescription>
+                Enregistrez une VM pour activer la collecte de métriques et le suivi des coûts.
+              </DialogDescription>
             </DialogHeader>
-            <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="nom">Nom</Label>
-                  <Input id="nom" placeholder="prod-web-01" {...form.register("nom")} />
-                  {form.formState.errors.nom && (
-                    <p className="text-xs text-destructive">{form.formState.errors.nom.message}</p>
-                  )}
+
+            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5 pt-2">
+
+              {/* Erreur API globale */}
+              {apiError && (
+                <div className="flex items-start gap-3 rounded-lg px-4 py-3 text-sm"
+                     style={{
+                       backgroundColor: "hsl(var(--destructive) / 0.08)",
+                       border: "1px solid hsl(var(--destructive) / 0.3)",
+                       color: "hsl(var(--destructive))",
+                     }}>
+                  <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+                  <span>{apiError}</span>
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adresse_ip">Adresse IP</Label>
-                  <Input id="adresse_ip" placeholder="10.0.0.1" {...form.register("adresse_ip")} />
+              )}
+
+              {/* Section : Informations générales */}
+              <p className="text-xs font-semibold uppercase tracking-wider"
+                 style={{ color: "hsl(var(--muted-foreground))" }}>
+                Informations générales
+              </p>
+
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="nom">
+                    Nom <span style={{ color: "hsl(var(--destructive))" }}>*</span>
+                  </Label>
+                  <Input
+                    id="nom"
+                    placeholder="prod-web-01"
+                    autoComplete="off"
+                    {...register("nom")}
+                    className={cn(errors.nom && "border-destructive focus-visible:ring-destructive")}
+                  />
+                  <FieldError message={errors.nom?.message} />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="adresse_ip">
+                    Adresse IP <span style={{ color: "hsl(var(--destructive))" }}>*</span>
+                  </Label>
+                  <Input
+                    id="adresse_ip"
+                    placeholder="10.0.1.15"
+                    autoComplete="off"
+                    {...register("adresse_ip")}
+                    className={cn(errors.adresse_ip && "border-destructive focus-visible:ring-destructive")}
+                  />
+                  <FieldError message={errors.adresse_ip?.message} />
                 </div>
               </div>
-              <div className="space-y-2">
-                <Label>OS</Label>
-                <Select onValueChange={(v) => form.setValue("os", v)} defaultValue={form.getValues("os")}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+
+              <div className="space-y-1.5">
+                <Label>
+                  Système d&apos;exploitation <span style={{ color: "hsl(var(--destructive))" }}>*</span>
+                </Label>
+                <Select onValueChange={(v) => setValue("os", v)} defaultValue="Ubuntu 22.04 LTS">
+                  <SelectTrigger className={cn(errors.os && "border-destructive")}>
+                    <SelectValue placeholder="Sélectionnez un OS" />
+                  </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Ubuntu 22.04 LTS">Ubuntu 22.04 LTS</SelectItem>
                     <SelectItem value="Ubuntu 20.04 LTS">Ubuntu 20.04 LTS</SelectItem>
@@ -136,35 +243,93 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
                     <SelectItem value="Windows Server 2022">Windows Server 2022</SelectItem>
                   </SelectContent>
                 </Select>
+                <FieldError message={errors.os?.message} />
               </div>
-              <div className="space-y-2">
-                <Label>Statut</Label>
-                <Select onValueChange={(v) => form.setValue("statut", v as StatutVM)} defaultValue="active">
-                  <SelectTrigger><SelectValue /></SelectTrigger>
+
+              <div className="space-y-1.5">
+                <Label>Statut initial</Label>
+                <Select onValueChange={(v) => setValue("statut", v as StatutVM)} defaultValue="active">
+                  <SelectTrigger>
+                    <SelectValue />
+                  </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="active">Active</SelectItem>
-                    <SelectItem value="inactive">Inactive</SelectItem>
-                    <SelectItem value="maintenance">Maintenance</SelectItem>
+                    <SelectItem value="active">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />Active
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="inactive">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-slate-400 inline-block" />Inactive
+                      </span>
+                    </SelectItem>
+                    <SelectItem value="maintenance">
+                      <span className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full bg-amber-500 inline-block" />Maintenance
+                      </span>
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
+
+              {/* Section : Configuration SSH */}
+              <p className="text-xs font-semibold uppercase tracking-wider pt-1"
+                 style={{ color: "hsl(var(--muted-foreground))" }}>
+                Configuration SSH
+                <span className="ml-2 normal-case font-normal opacity-70">
+                  — requis pour la collecte de métriques
+                </span>
+              </p>
+
+              <div className="grid grid-cols-3 gap-4">
+                <div className="col-span-2 space-y-1.5">
                   <Label htmlFor="ssh_username">Utilisateur SSH</Label>
-                  <Input id="ssh_username" placeholder="ecloud" {...form.register("ssh_username")} />
+                  <Input
+                    id="ssh_username"
+                    placeholder="ecloud"
+                    {...register("ssh_username")}
+                    className={cn(errors.ssh_username && "border-destructive")}
+                  />
+                  <FieldError message={errors.ssh_username?.message} />
                 </div>
-                <div className="space-y-2">
-                  <Label htmlFor="ssh_port">Port SSH</Label>
-                  <Input id="ssh_port" type="number" placeholder="22" {...form.register("ssh_port")} />
+                <div className="space-y-1.5">
+                  <Label htmlFor="ssh_port">Port</Label>
+                  <Input
+                    id="ssh_port"
+                    type="number"
+                    placeholder="22"
+                    {...register("ssh_port")}
+                    className={cn(errors.ssh_port && "border-destructive")}
+                  />
+                  <FieldError message={errors.ssh_port?.message} />
                 </div>
               </div>
-              <div className="space-y-2">
+
+              <div className="space-y-1.5">
                 <Label htmlFor="ssh_password">Mot de passe SSH</Label>
-                <Input id="ssh_password" type="password" placeholder="••••••••" {...form.register("ssh_password")} />
+                <Input
+                  id="ssh_password"
+                  type="password"
+                  placeholder="••••••••"
+                  autoComplete="new-password"
+                  {...register("ssh_password")}
+                  className={cn(errors.ssh_password && "border-destructive")}
+                />
+                <FieldError message={errors.ssh_password?.message} />
+                <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
+                  Chiffré côté serveur, utilisé uniquement pour la collecte automatique.
+                </p>
               </div>
-              <div className="flex justify-end pt-4">
+
+              {/* Actions */}
+              <div className="flex justify-end gap-3 pt-2 border-t" style={{ borderColor: "hsl(var(--border))" }}>
+                <Button type="button" variant="ghost" onClick={() => handleOpenChange(false)} disabled={loading}>
+                  Annuler
+                </Button>
                 <Button type="submit" disabled={loading}>
-                  {loading ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Création…</> : "Créer"}
+                  {loading
+                    ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Création en cours…</>
+                    : <><Plus className="w-4 h-4 mr-2" />Créer la machine</>}
                 </Button>
               </div>
             </form>
@@ -172,6 +337,7 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
         </Dialog>
       </div>
 
+      {/* Table */}
       <Card className="glass-card border-none shadow-sm overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">

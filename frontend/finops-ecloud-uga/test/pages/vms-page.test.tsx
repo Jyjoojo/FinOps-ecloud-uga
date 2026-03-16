@@ -40,7 +40,7 @@ describe("Page: VMs List", () => {
 
   it("renders provision button", () => {
     render(<VmListClient initialVms={MOCK_VMS} />);
-    expect(screen.getByText("Nouvelle machine")).toBeInTheDocument();
+    expect(screen.getByText("Provision Instance")).toBeInTheDocument();
   });
 
   it("mock data has VMs", () => {

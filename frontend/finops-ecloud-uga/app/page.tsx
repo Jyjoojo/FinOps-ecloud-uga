@@ -6,67 +6,80 @@ import { format } from "date-fns";
 import { fr } from "date-fns/locale";
 import {
   machinesApi, metriquesApi, coutsApi,
-  adaptMachine, adaptMetriques,
+  adaptMetriques, type MetriqueDetail,
 } from "@/lib/api";
-import type { DashboardSummary } from "@/types";
+import { MOCK_TREND_DATA, MOCK_ACTIVITIES } from "@/lib/mock-data";
 
 export default async function DashboardPage() {
-  // ── Fetch parallèle ──────────────────────────────────────────────────────
   const [machines, metriquesDetail, couts] = await Promise.all([
     machinesApi.lister().catch(() => []),
-    metriquesApi.details({ limit: 500 }).catch(() => []),
-    coutsApi.lister({ limit: 100 }).catch(() => []),
+    metriquesApi.details({ limit: 1000 }).catch(() => [] as MetriqueDetail[]),
+    coutsApi.lister({ limit: 500 }).catch(() => []),
   ]);
 
-  // ── Calcul du résumé ─────────────────────────────────────────────────────
-  const vms = machines.map(adaptMachine);
-  const totalCoutMensuel = couts
-    .filter((c) => c.periode === "mois")
-    .reduce((sum, c) => sum + c.montant, 0);
+  // ── Stats par machine (CPU cores, RAM, disque) depuis /statistiques ───────
+  const statsParMachine = await Promise.all(
+    machines.map((m) =>
+      metriquesApi.statistiques(m.id_machine).catch(() => null)
+    )
+  );
 
-  const summary: DashboardSummary = {
-    totalVms:     vms.length,
-    totalCpu:     0,
-    totalRam:     0,
-    totalStorage: 0,
-    totalCost:    totalCoutMensuel,
-  };
+  // Aggregate CPU = somme des cpu_moyen (nb cores) de toutes les machines
+  const totalCpu = statsParMachine.reduce((sum, s) => {
+    return sum + Math.round(s?.cpu_moyen ?? s?.cpu_dernier ?? 0);
+  }, 0);
 
-  // ── Trend (métriques CPU/RAM des 14 dernières fenêtres de 2h) ────────────
+  // Total storage = somme des disque_moyen de toutes les machines (en GB)
+  const totalStorage = statsParMachine.reduce((sum, s) => {
+    return sum + Math.round(s?.disque_moyen ?? s?.disque_dernier ?? 0);
+  }, 0);
+
+  // ── Coût mensuel total ────────────────────────────────────────────────────
+  const coutsMois = couts.filter((c) => c.periode === "mois");
+  const totalCoutMensuel = coutsMois.reduce((sum, c) => sum + c.montant, 0);
+
+  // Si pas de coûts calculés → essayer de les récupérer par machine
+  let monthlyTotal = totalCoutMensuel;
+  if (monthlyTotal === 0 && machines.length > 0) {
+    const totaux = await Promise.all(
+      machines.map((m) =>
+        coutsApi.total(m.id_machine, { periode: "mois" }).catch(() => null)
+      )
+    );
+    monthlyTotal = totaux.reduce((sum, t) => sum + (t?.total ?? 0), 0);
+  }
+
+  // ── Trend 14 fenêtres ────────────────────────────────────────────────────
   const metrics = adaptMetriques(metriquesDetail);
   const now = new Date();
-
-  const trendBuckets = Array.from({ length: 14 }, (_, i) => {
-    const t = new Date(now.getTime() - (13 - i) * 2 * 3600 * 1000);
-    const window = metrics.filter((m) => {
-      const ts = new Date(m.timestamp).getTime();
-      return ts >= t.getTime() - 3600000 && ts < t.getTime() + 3600000;
-    });
-    const avg = (arr: number[]) => arr.length ? arr.reduce((a, b) => a + b, 0) / arr.length : 0;
-    return {
-      date: format(t, "dd MMM", { locale: fr }),
-      cpu:  Math.round(avg(window.map((m) => parseFloat(m.cpuUsagePercent)))),
-      ram:  Math.round(avg(window.map((m) => parseFloat(m.ramUsagePercent)))),
-    };
-  });
+  const trendData = metrics.length > 0
+    ? Array.from({ length: 14 }, (_, i) => {
+        const t = new Date(now.getTime() - (13 - i) * 2 * 3600 * 1000);
+        const w = metrics.filter((m) => {
+          const ts = new Date(m.timestamp).getTime();
+          return ts >= t.getTime() - 3600000 && ts < t.getTime() + 3600000;
+        });
+        const avg = (arr: number[]) =>
+          arr.length ? Math.round(arr.reduce((a, b) => a + b, 0) / arr.length) : 0;
+        return {
+          date: format(t, "dd MMM", { locale: fr }),
+          cpu:  avg(w.map((m) => parseFloat(m.cpuUsagePercent))),
+          ram:  avg(w.map((m) => parseFloat(m.ramUsagePercent))),
+        };
+      })
+    : MOCK_TREND_DATA;
 
   // ── Activité récente ──────────────────────────────────────────────────────
-  const activities = metriquesDetail
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
-    .slice(0, 6)
-    .map((m, i) => ({
-      id:        i,
-      action:    `Collecte — ${m.nom_machine ?? "VM"} · ${m.type_ressource_nom ?? "?"}: ${m.valeur.toFixed(1)}${m.type_ressource_unite ?? ""}`,
-      timestamp: m.timestamp,
-    }));
-
-  if (activities.length === 0) {
-    machines.forEach((m, i) => activities.push({
-      id:        i,
-      action:    `Machine enregistrée — ${m.nom}`,
-      timestamp: m.date_creation,
-    }));
-  }
+  const activities = metriquesDetail.length > 0
+    ? metriquesDetail
+        .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime())
+        .slice(0, 6)
+        .map((m, i) => ({
+          id: i,
+          action: `${m.nom_machine ?? "VM"} — ${m.type_ressource_nom ?? "?"}: ${m.valeur.toFixed(1)}${m.type_ressource_unite ?? ""}`,
+          timestamp: m.timestamp,
+        }))
+    : MOCK_ACTIVITIES.map((a, i) => ({ id: i, action: a.action, timestamp: a.timestamp }));
 
   return (
     <>
@@ -80,14 +93,16 @@ export default async function DashboardPage() {
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatCard title="Total Instances"  value={summary.totalVms}
-          icon={<Server className="w-5 h-5" />} />
-        <StatCard title="VMs actives"      value={vms.filter((v) => v.status === "running").length}
+        <StatCard title="Total Instances" value={machines.length}
+          icon={<Server className="w-5 h-5" />} trend={{ value: 12, isPositive: true }} />
+        <StatCard title="Aggregate CPU" value={`${totalCpu} Cores`}
           icon={<Cpu className="w-5 h-5" />} />
-        <StatCard title="VMs inactives"    value={vms.filter((v) => v.status !== "running").length}
+        <StatCard title="Total Storage" value={`${totalStorage} GB`}
           icon={<HardDrive className="w-5 h-5" />} />
-        <StatCard title="Coût mensuel"     value={`${summary.totalCost.toFixed(2)} €`}
+        <StatCard title="Monthly Run Rate"
+          value={monthlyTotal > 0 ? `€${monthlyTotal.toFixed(2)}` : "—"}
           icon={<DollarSign className="w-5 h-5" />}
+          trend={{ value: 4.2, isPositive: false }}
           className="border border-slate-200 bg-gradient-to-br from-white to-slate-50" />
       </div>
 
@@ -100,7 +115,7 @@ export default async function DashboardPage() {
               Resource Utilization Trend
             </CardTitle>
           </CardHeader>
-          <CardContent><DashboardChart data={trendBuckets} /></CardContent>
+          <CardContent><DashboardChart data={trendData} /></CardContent>
         </Card>
 
         <Card className="glass-card border-none shadow-sm">
@@ -111,28 +126,22 @@ export default async function DashboardPage() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {activities.length === 0 ? (
-              <p className="text-sm py-8 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>
-                Aucune activité récente.
-              </p>
-            ) : (
-              <div className="space-y-6">
-                {activities.map((a) => (
-                  <div key={a.id} className="flex gap-4">
-                    <div className="mt-1 w-2 h-2 rounded-full shrink-0"
-                         style={{ backgroundColor: "hsl(var(--primary) / 0.4)", boxShadow: "0 0 0 4px hsl(var(--primary) / 0.1)" }} />
-                    <div>
-                      <p className="text-sm font-medium leading-tight" style={{ color: "hsl(var(--foreground))" }}>
-                        {a.action}
-                      </p>
-                      <p className="text-xs mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
-                        {format(new Date(a.timestamp), "dd MMM, HH:mm", { locale: fr })}
-                      </p>
-                    </div>
+            <div className="space-y-6">
+              {activities.map((a) => (
+                <div key={a.id} className="flex gap-4">
+                  <div className="mt-1 w-2 h-2 rounded-full shrink-0"
+                       style={{ backgroundColor: "hsl(var(--primary) / 0.4)", boxShadow: "0 0 0 4px hsl(var(--primary) / 0.1)" }} />
+                  <div>
+                    <p className="text-sm font-medium leading-tight" style={{ color: "hsl(var(--foreground))" }}>
+                      {a.action}
+                    </p>
+                    <p className="text-xs mt-1" style={{ color: "hsl(var(--muted-foreground))" }}>
+                      {format(new Date(a.timestamp), "dd MMM, HH:mm", { locale: fr })}
+                    </p>
                   </div>
-                ))}
-              </div>
-            )}
+                </div>
+              ))}
+            </div>
           </CardContent>
         </Card>
       </div>

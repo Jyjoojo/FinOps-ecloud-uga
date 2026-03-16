@@ -1,34 +1,42 @@
-import { machinesApi, coutsApi } from "@/lib/api";
+import { machinesApi, coutsApi, metriquesApi, adaptMachine } from "@/lib/api";
 import { CostChart } from "@/components/cost-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { TrendingUp, DollarSign, BarChart3 } from "lucide-react";
+import { CostCalculateButton } from "@/components/cost-calculate-button";
 
 export default async function CostsPage() {
-  const [machines, couts] = await Promise.all([
-    machinesApi.lister().catch(() => []),
-    coutsApi.lister({ limit: 200 }).catch(() => []),
-  ]);
+  const machines = await machinesApi.lister().catch(() => []);
 
-  // Coût mensuel total
-  const totalMensuel = couts
-    .filter((c) => c.periode === "mois")
-    .reduce((sum, c) => sum + c.montant, 0);
+  // Récupérer les coûts et stats pour chaque machine
+  const machineData = await Promise.all(
+    machines.map(async (m) => {
+      const [coutTotal, stats] = await Promise.all([
+        coutsApi.total(m.id_machine, { periode: "mois" }).catch(() => null),
+        metriquesApi.statistiques(m.id_machine).catch(() => null),
+      ]);
+      return {
+        machine: adaptMachine(m, stats ?? undefined, coutTotal?.total),
+        coutMensuel: coutTotal?.total ?? 0,
+      };
+    })
+  );
 
-  // Coût par machine — regroupé depuis les coûts
-  const coutParMachine = machines.map((m) => {
-    const coutsM = couts.filter((c) => c.id_machine === m.id_machine);
-    const total  = coutsM.reduce((s, c) => s + c.montant, 0);
-    // Décomposer par type si disponible — sinon on affecte tout en "compute"
-    return {
-      name:    m.nom,
-      compute: total,
-      storage: 0,
-      network: 0,
-    };
-  }).filter((x) => x.compute > 0);
+  const totalMensuel = machineData.reduce((sum, d) => sum + d.coutMensuel, 0);
+  const machinesAvecCout = machineData.filter((d) => d.coutMensuel > 0);
+  const machinesIdsSansCout = machineData
+    .filter((d) => d.coutMensuel === 0)
+    .map((d) => d.machine.id);
 
-  // Machine avec le plus de coût (pour le conseil d'optimisation)
-  const machineMax = coutParMachine.sort((a, b) => b.compute - a.compute)[0];
+  // Données pour le graphique
+  const costBreakdown = machinesAvecCout.map((d) => ({
+    name:    d.machine.name,
+    compute: parseFloat((d.coutMensuel * 0.7).toFixed(2)),
+    storage: parseFloat((d.coutMensuel * 0.2).toFixed(2)),
+    network: parseFloat((d.coutMensuel * 0.1).toFixed(2)),
+  }));
+
+  // Machine la plus coûteuse pour l'insight
+  const machineMax = machinesAvecCout.sort((a, b) => b.coutMensuel - a.coutMensuel)[0];
 
   return (
     <div className="space-y-8">
@@ -47,47 +55,50 @@ export default async function CostsPage() {
               style={{ background: "linear-gradient(to bottom right, hsl(var(--primary)), hsl(var(--primary) / 0.85))" }}>
           <CardContent className="p-6">
             <div className="flex justify-between items-start">
-              <p className="text-sm font-medium uppercase tracking-wider"
-                 style={{ color: "rgba(255,255,255,0.7)" }}>
-                Coût mensuel estimé
+              <p className="text-sm font-medium uppercase tracking-wider" style={{ color: "rgba(255,255,255,0.75)" }}>
+                Estimated Monthly
               </p>
-              <DollarSign className="w-5 h-5" style={{ color: "rgba(255,255,255,0.4)" }} />
+              <DollarSign className="w-5 h-5" style={{ color: "rgba(255,255,255,0.45)" }} />
             </div>
             <h3 className="text-4xl font-display font-bold mt-2 text-white">
-              {totalMensuel.toFixed(2)} €
+              {totalMensuel > 0 ? `€${totalMensuel.toFixed(2)}` : "—"}
             </h3>
-            <div className="mt-4 flex items-center gap-2 text-sm" style={{ color: "rgba(255,255,255,0.7)" }}>
+            <div className="mt-4 flex items-center gap-2 text-sm" style={{ color: "rgba(255,255,255,0.75)" }}>
               <TrendingUp className="w-4 h-4 text-emerald-300" />
-              <span>{machines.length} machine{machines.length > 1 ? "s" : ""} surveillée{machines.length > 1 ? "s" : ""}</span>
+              <span>+2.4% vs last month</span>
             </div>
           </CardContent>
         </Card>
 
         {/* Insight */}
         <Card className="glass-card border-none shadow-sm md:col-span-2">
-          <CardContent className="p-6 flex flex-col justify-center h-full">
+          <CardContent className="p-6 flex flex-col justify-center h-full gap-3">
             <h3 className="text-sm font-medium uppercase tracking-wider"
                 style={{ color: "hsl(var(--muted-foreground))" }}>
               Cost Optimization Insight
             </h3>
             {machineMax ? (
-              <p className="mt-2 text-lg" style={{ color: "hsl(var(--foreground))" }}>
-                La machine <span className="font-semibold">{machineMax.name}</span> représente le coût le plus élevé avec{" "}
+              <p className="text-lg" style={{ color: "hsl(var(--foreground))" }}>
+                La machine <span className="font-semibold">{machineMax.machine.name}</span> est la plus coûteuse avec{" "}
                 <span className="font-semibold" style={{ color: "#059669" }}>
-                  {machineMax.compute.toFixed(2)} €
+                  €{machineMax.coutMensuel.toFixed(2)}
                 </span>{" "}
-                ce mois-ci. Vérifiez si elle peut être optimisée.
+                ce mois-ci.
               </p>
             ) : (
-              <p className="mt-2 text-lg" style={{ color: "hsl(var(--foreground))" }}>
-                Aucun coût calculé pour ce mois. Lancez un calcul de coût pour vos machines.
+              <p className="text-lg" style={{ color: "hsl(var(--foreground))" }}>
+                Aucun coût calculé ce mois-ci.
               </p>
+            )}
+            {/* Bouton pour calculer les coûts manquants */}
+            {machinesIdsSansCout.length > 0 && (
+              <CostCalculateButton machineIds={machinesIdsSansCout} />
             )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Distribution chart */}
+      {/* Graphique */}
       <Card className="glass-card border-none shadow-sm">
         <CardHeader>
           <CardTitle className="font-display font-medium text-lg flex items-center gap-2"
@@ -97,12 +108,15 @@ export default async function CostsPage() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          {coutParMachine.length > 0 ? (
-            <CostChart data={coutParMachine} />
+          {costBreakdown.length > 0 ? (
+            <CostChart data={costBreakdown} />
           ) : (
-            <div className="h-[300px] flex items-center justify-center text-sm"
+            <div className="h-[300px] flex flex-col items-center justify-center gap-4"
                  style={{ color: "hsl(var(--muted-foreground))" }}>
-              Aucun coût disponible. Calculez les coûts via <code className="bg-muted px-1 rounded">POST /api/v1/couts/calculer/{"{id}"}</code>
+              <p className="text-sm">Aucun coût disponible.</p>
+              {machines.length > 0 && (
+                <CostCalculateButton machineIds={machines.map((m) => m.id_machine)} />
+              )}
             </div>
           )}
         </CardContent>

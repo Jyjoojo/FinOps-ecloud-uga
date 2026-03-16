@@ -5,9 +5,9 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Server, Plus, MoreHorizontal, Loader2 } from "lucide-react";
-import { Button }    from "@/components/ui/button";
-import { Card }      from "@/components/ui/card";
+import { Server, Plus, HardDrive, Cpu, MoreHorizontal, Loader2 } from "lucide-react";
+import { Button }   from "@/components/ui/button";
+import { Card }     from "@/components/ui/card";
 import {
   Dialog, DialogContent, DialogDescription,
   DialogHeader, DialogTitle, DialogTrigger,
@@ -19,14 +19,13 @@ import {
   SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { machinesApi, adaptMachine, type StatutVM } from "@/lib/api";
+import { machinesApi, metriquesApi, coutsApi, adaptMachine, type StatutVM } from "@/lib/api";
 import type { Vm } from "@/types";
 
-// ─── Schema formulaire (adapté aux champs de l'API) ───────────────────────────
 const formSchema = z.object({
   nom:          z.string().min(1, "Le nom est requis"),
-  adresse_ip:   z.string().min(1, "L'adresse IP est requise"),
-  os:           z.string().min(1, "L'OS est requis"),
+  adresse_ip:   z.string().min(1, "L&apos;adresse IP est requise"),
+  os:           z.string().min(1, "L&apos;OS est requis"),
   statut:       z.enum(["active", "inactive", "maintenance"]),
   ssh_username: z.string().optional(),
   ssh_password: z.string().optional(),
@@ -39,14 +38,12 @@ function statusDot(status: string) {
   if (status === "error")   return "bg-rose-500";
   return "bg-slate-400";
 }
-
 function statusLabel(status: string) {
-  if (status === "running") return "Active";
-  if (status === "stopped") return "Inactive";
-  return "Maintenance";
+  if (status === "running") return "Running";
+  if (status === "stopped") return "Stopped";
+  return "Error";
 }
 
-// ─── Component ────────────────────────────────────────────────────────────────
 export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
   const [vms, setVms]       = useState<Vm[]>(initialVms);
   const [open, setOpen]     = useState(false);
@@ -65,24 +62,24 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
     setLoading(true);
     try {
       const created = await machinesApi.creer({
-        nom:          data.nom,
-        adresse_ip:   data.adresse_ip,
-        os:           data.os,
-        statut:       data.statut as StatutVM,
+        nom: data.nom, adresse_ip: data.adresse_ip, os: data.os,
+        statut: data.statut as StatutVM,
         ssh_username: data.ssh_username || null,
         ssh_password: data.ssh_password || null,
-        ssh_port:     data.ssh_port ?? 22,
+        ssh_port: data.ssh_port ?? 22,
       });
-      const newVm = adaptMachine(created);
+      // Récupérer les stats et le coût pour la nouvelle machine
+      const [stats, coutTotal] = await Promise.all([
+        metriquesApi.statistiques(created.id_machine).catch(() => null),
+        coutsApi.total(created.id_machine, { periode: "mois" }).catch(() => null),
+      ]);
+      const newVm = adaptMachine(created, stats ?? undefined, coutTotal?.total);
       setVms((prev) => [newVm, ...prev]);
-      toast({ title: "Machine créée", description: `${data.nom} a été provisionnée avec succès.` });
+      toast({ title: "Machine créée", description: `${data.nom} provisionnée avec succès.` });
       setOpen(false);
       form.reset();
     } catch (err) {
-      toast({
-        title: "Erreur",
-        description: err instanceof Error ? err.message : "Impossible de créer la machine.",
-      });
+      toast({ title: "Erreur", description: err instanceof Error ? err.message : "Impossible de créer la machine." });
     } finally {
       setLoading(false);
     }
@@ -102,8 +99,8 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
 
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button className="hover-elevate gap-2 bg-primary text-primary-foreground font-medium rounded-md">
-              <Plus className="w-4 h-4" /> Nouvelle machine
+            <Button className="hover-elevate gap-2">
+              <Plus className="w-4 h-4" /> Provision Instance
             </Button>
           </DialogTrigger>
           <DialogContent className="sm:max-w-[520px]">
@@ -111,11 +108,10 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
               <DialogTitle className="font-display">Nouvelle Machine Virtuelle</DialogTitle>
               <DialogDescription>Enregistrez une VM dans le système de suivi FinOps.</DialogDescription>
             </DialogHeader>
-
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="nom">Nom de la machine</Label>
+                  <Label htmlFor="nom">Nom</Label>
                   <Input id="nom" placeholder="prod-web-01" {...form.register("nom")} />
                   {form.formState.errors.nom && (
                     <p className="text-xs text-destructive">{form.formState.errors.nom.message}</p>
@@ -126,11 +122,10 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
                   <Input id="adresse_ip" placeholder="10.0.0.1" {...form.register("adresse_ip")} />
                 </div>
               </div>
-
               <div className="space-y-2">
-                <Label>Système d&apos;exploitation</Label>
+                <Label>OS</Label>
                 <Select onValueChange={(v) => form.setValue("os", v)} defaultValue={form.getValues("os")}>
-                  <SelectTrigger><SelectValue placeholder="Sélectionnez un OS" /></SelectTrigger>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="Ubuntu 22.04 LTS">Ubuntu 22.04 LTS</SelectItem>
                     <SelectItem value="Ubuntu 20.04 LTS">Ubuntu 20.04 LTS</SelectItem>
@@ -142,10 +137,9 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
                   </SelectContent>
                 </Select>
               </div>
-
               <div className="space-y-2">
                 <Label>Statut</Label>
-                <Select onValueChange={(v) => form.setValue("statut", v as StatutVM)} defaultValue={form.getValues("statut")}>
+                <Select onValueChange={(v) => form.setValue("statut", v as StatutVM)} defaultValue="active">
                   <SelectTrigger><SelectValue /></SelectTrigger>
                   <SelectContent>
                     <SelectItem value="active">Active</SelectItem>
@@ -154,7 +148,6 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
                   </SelectContent>
                 </Select>
               </div>
-
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="ssh_username">Utilisateur SSH</Label>
@@ -165,18 +158,13 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
                   <Input id="ssh_port" type="number" placeholder="22" {...form.register("ssh_port")} />
                 </div>
               </div>
-
               <div className="space-y-2">
                 <Label htmlFor="ssh_password">Mot de passe SSH</Label>
                 <Input id="ssh_password" type="password" placeholder="••••••••" {...form.register("ssh_password")} />
-                <p className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
-                  Nécessaire pour la collecte automatique de métriques.
-                </p>
               </div>
-
               <div className="flex justify-end pt-4">
-                <Button type="submit" className="hover-elevate" disabled={loading}>
-                  {loading ? <><Loader2 className="w-4 h-4 animate-spin mr-2" /> Création…</> : "Créer la machine"}
+                <Button type="submit" disabled={loading}>
+                  {loading ? <><Loader2 className="w-4 h-4 animate-spin mr-2" />Création…</> : "Créer"}
                 </Button>
               </div>
             </form>
@@ -192,50 +180,48 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
               <tr>
                 <th className="px-6 py-4">Instance</th>
                 <th className="px-6 py-4">Status</th>
+                <th className="px-6 py-4 hidden md:table-cell">Specs</th>
                 <th className="px-6 py-4 hidden lg:table-cell">OS</th>
-                <th className="px-6 py-4 hidden md:table-cell">SSH</th>
-                <th className="px-6 py-4 hidden md:table-cell">Créée le</th>
+                <th className="px-6 py-4">Cost/Hr</th>
                 <th className="px-6 py-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y" style={{ borderColor: "hsl(var(--border))" }}>
               {vms.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-6 py-12 text-center"
-                      style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <td colSpan={6} className="px-6 py-12 text-center" style={{ color: "hsl(var(--muted-foreground))" }}>
                     <Server className="w-12 h-12 mx-auto mb-3 opacity-30" />
                     <p>Aucune machine virtuelle enregistrée.</p>
                   </td>
                 </tr>
               ) : vms.map((vm) => (
-                <tr key={vm.id} className="hover:bg-muted/30 transition-colors group">
+                <tr key={vm.id} className="hover:bg-muted/30 transition-colors">
                   <td className="px-6 py-4">
                     <Link href={`/vms/${vm.id}`}
                           className="font-medium hover:text-primary transition-colors block"
                           style={{ color: "hsl(var(--foreground))" }}>
                       {vm.name}
                     </Link>
-                    <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      {vm.ip}
-                    </span>
+                    <span className="text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>{vm.ip}</span>
                   </td>
                   <td className="px-6 py-4">
                     <div className="flex items-center gap-2">
                       <span className={`w-2 h-2 rounded-full ${statusDot(vm.status)}`} />
-                      <span className="capitalize">{statusLabel(vm.status)}</span>
+                      <span>{statusLabel(vm.status)}</span>
                     </div>
                   </td>
-                  <td className="px-6 py-4 hidden lg:table-cell"
-                      style={{ color: "hsl(var(--muted-foreground))" }}>
+                  <td className="px-6 py-4 hidden md:table-cell" style={{ color: "hsl(var(--muted-foreground))" }}>
+                    <div className="flex items-center gap-3 text-xs">
+                      <span className="flex items-center gap-1"><Cpu className="w-3.5 h-3.5" />{vm.cpuCores}c</span>
+                      <span className="flex items-center gap-1"><Server className="w-3.5 h-3.5" />{vm.ramGb}G</span>
+                      <span className="flex items-center gap-1"><HardDrive className="w-3.5 h-3.5" />{vm.storageGb}G</span>
+                    </div>
+                  </td>
+                  <td className="px-6 py-4 hidden lg:table-cell text-xs" style={{ color: "hsl(var(--muted-foreground))" }}>
                     {vm.os}
                   </td>
-                  <td className="px-6 py-4 hidden md:table-cell font-mono text-xs"
-                      style={{ color: "hsl(var(--muted-foreground))" }}>
-                    {vm.ip}:22
-                  </td>
-                  <td className="px-6 py-4 hidden md:table-cell text-xs"
-                      style={{ color: "hsl(var(--muted-foreground))" }}>
-                    {new Date(vm.createdAt).toLocaleDateString("fr-FR")}
+                  <td className="px-6 py-4 font-mono text-sm">
+                    {parseFloat(vm.hourlyCost) > 0 ? `€${parseFloat(vm.hourlyCost).toFixed(3)}` : "—"}
                   </td>
                   <td className="px-6 py-4 text-right">
                     <Button variant="ghost" size="icon" asChild className="hover-elevate">

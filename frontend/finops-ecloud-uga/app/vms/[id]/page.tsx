@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import {
   machinesApi, metriquesApi, utilisateursApi,
-  adaptMachine, adaptMetriques, adaptUtilisateur, adaptPaquet,
+  coutsApi, adaptMachine, adaptMetriques,
+  adaptUtilisateur, adaptPaquet,
 } from "@/lib/api";
 import { VmDetailClient } from "@/components/vm-detail-client";
 
@@ -12,19 +13,32 @@ export default async function VmDetailPage({ params }: Props) {
   const idNum = parseInt(id, 10);
   if (isNaN(idNum)) notFound();
 
-  // Fetch en parallèle
-  const [machine, metriquesDetail, users] = await Promise.all([
+  const [machine, metriquesDetail, users, coutTotal] = await Promise.all([
     machinesApi.obtenir(idNum).catch(() => null),
     metriquesApi.details({ id_machine: idNum, limit: 500 }).catch(() => []),
     utilisateursApi.lister({ id_machine: idNum }).catch(() => []),
+    coutsApi.total(idNum, { periode: "mois" }).catch(() => null),
   ]);
 
   if (!machine) notFound();
 
-  const vm           = adaptMachine(machine);
-  const metrics      = adaptMetriques(metriquesDetail);
-  const systemUsers  = users.map(adaptUtilisateur);
-  const packages     = (machine.paquets ?? []).map(adaptPaquet);
+  // Calculer le coût si pas encore fait
+  let coutMensuel = coutTotal?.total;
+  if (!coutMensuel || coutMensuel === 0) {
+    try {
+      await coutsApi.calculer(idNum, "mois");
+      const coutFrais = await coutsApi.total(idNum, { periode: "mois" }).catch(() => null);
+      coutMensuel = coutFrais?.total;
+    } catch {
+      // pas de règle de coût configurée — on laisse undefined
+    }
+  }
+
+  const stats = await metriquesApi.statistiques(idNum).catch(() => null);
+  const vm          = adaptMachine(machine, stats ?? undefined, coutMensuel);
+  const metrics     = adaptMetriques(metriquesDetail);
+  const systemUsers = users.map((u) => adaptUtilisateur(u, metriquesDetail));
+  const packages    = (machine.paquets ?? []).map((p) => adaptPaquet(p, idNum));
 
   return (
     <VmDetailClient
@@ -32,6 +46,7 @@ export default async function VmDetailPage({ params }: Props) {
       metrics={metrics}
       systemUsers={systemUsers}
       packages={packages}
+      machineId={idNum}
     />
   );
 }

@@ -18,6 +18,7 @@ from app.schemas.cout import (
     RegleCoutResponse,
 )
 from app.services.cost_calculator import CostCalculator
+from sqlalchemy import func
 
 router = APIRouter()
 
@@ -93,6 +94,8 @@ def supprimer_regle(id_regle: int, db: Session = Depends(get_db)):
 @router.get("/", response_model=List[CoutResponse])
 def lister_couts(
     id_machine: Optional[int] = None,
+    id_paquet: Optional[int] = None, 
+    id_user: Optional[int] = None, 
     periode: Optional[str] = None,
     date_debut: Optional[datetime] = None,
     date_fin: Optional[datetime] = None,
@@ -105,6 +108,10 @@ def lister_couts(
 
     if id_machine:
         query = query.filter(Cout.id_machine == id_machine)
+    if id_paquet:
+        query = query.filter(Cout.id_paquet == id_paquet)
+    if id_user:
+        query = query.filter(Cout.id_user == id_user)
     if periode:
         query = query.filter(Cout.periode == periode)
     if date_debut:
@@ -173,7 +180,7 @@ def obtenir_couts_detailles(
 
 @router.post("/estimer", response_model=CoutEstimationResponse)
 def estimer_cout(estimation: CoutEstimation, db: Session = Depends(get_db)):
-    """Estimer le cout d'une machine virtuelle sur une periode donnee."""
+    """Estimer le cout d'une machine virtuelle (ou sous-entité) sur une periode donnee."""
     calculator = CostCalculator(db)
     try:
         result = calculator.estimer_cout(
@@ -181,6 +188,8 @@ def estimer_cout(estimation: CoutEstimation, db: Session = Depends(get_db)):
             periode=estimation.periode,
             date_debut=estimation.date_debut,
             date_fin=estimation.date_fin,
+            id_paquet=getattr(estimation, 'id_paquet', None),
+            id_user=getattr(estimation, 'id_user', None)
         )
         return result
     except ValueError as e:
@@ -196,9 +205,11 @@ def calculer_et_sauvegarder_cout(
     periode: str = "mois",
     date_debut: Optional[datetime] = None,
     date_fin: Optional[datetime] = None,
+    id_paquet: Optional[int] = None,  # Nouveau paramètre optionnel
+    id_user: Optional[int] = None,    # Nouveau paramètre optionnel
     db: Session = Depends(get_db),
 ):
-    """Calculer et sauvegarder les couts d'une machine."""
+    """Calculer et sauvegarder les couts d'une machine (globale, paquet ou user)."""
     calculator = CostCalculator(db)
     try:
         couts_sauvegardes = calculator.calculer_et_sauvegarder(
@@ -206,11 +217,19 @@ def calculer_et_sauvegarder_cout(
             periode=periode,
             date_debut=date_debut,
             date_fin=date_fin,
+            id_paquet=id_paquet,
+            id_user=id_user
         )
         return {
             "message": f"{len(couts_sauvegardes)} couts calcules et sauvegardes",
             "couts": [
-                {"id_cout": c.id_cout, "montant": c.montant, "periode": c.periode}
+                {
+                    "id_cout": c.id_cout, 
+                    "montant": c.montant, 
+                    "periode": c.periode,
+                    "id_paquet": c.id_paquet,
+                    "id_user": c.id_user
+                }
                 for c in couts_sauvegardes
             ],
         }
@@ -239,7 +258,7 @@ def obtenir_cout_total(
             detail=f"Machine virtuelle {id_machine} non trouvee",
         )
 
-    from sqlalchemy import func
+
 
     query = db.query(func.sum(Cout.montant)).filter(Cout.id_machine == id_machine)
 

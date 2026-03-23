@@ -31,9 +31,24 @@ class Cout(Base):
         nullable=False,
     )
 
+    # Clés étrangères pour Paquet et Utilisateur
+    id_paquet = Column(
+        Integer,
+        ForeignKey("paquets.id_paquet", ondelete="CASCADE"),
+        nullable=True,
+    )
+    id_user = Column(
+        Integer,
+        ForeignKey("utilisateurs_systeme.id_user", ondelete="CASCADE"),
+        nullable=True,
+    )
+
     # Relations
     machine = relationship("MachineVirtuelle", back_populates="couts")
     regle_cout = relationship("RegleCout", back_populates="couts")
+    
+    paquet = relationship("Paquet", foreign_keys=[id_paquet], backref="couts_associes")
+    utilisateur = relationship("UtilisateurSysteme", foreign_keys=[id_user], backref="couts_associes")
 
     def __repr__(self):
         return (

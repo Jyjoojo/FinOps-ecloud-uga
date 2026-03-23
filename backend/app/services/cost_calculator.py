@@ -66,15 +66,13 @@ class CostCalculator:
         periode: str = "mois",
         date_debut: datetime = None,
         date_fin: datetime = None,
+        id_paquet: int = None,
+        id_user: int = None,
     ) -> CoutEstimationResponse:
-        """
-        Estime le cout d'une machine sur une periode donnee.
-        Utilise la moyenne des metriques et les regles de cout.
-        """
+        """Estime le cout d'une machine, potentiellement filtre par paquet ou utilisateur."""
         machine = self._get_machine(id_machine)
         debut, fin = self._get_periode_dates(periode, date_debut, date_fin)
 
-        # Recuperer les regles de cout avec leurs types de ressource
         regles = (
             self.db.query(RegleCout, TypeRessource)
             .join(TypeRessource, RegleCout.id_type_ressource == TypeRessource.id_type)
@@ -82,33 +80,32 @@ class CostCalculator:
         )
 
         if not regles:
-            raise ValueError(
-                "Aucune regle de cout definie. "
-                "Creez des regles via POST /api/v1/couts/regles"
-            )
+            raise ValueError("Aucune regle de cout definie.")
 
         details = []
         total = 0.0
 
         for regle, type_res in regles:
-            # Moyenne de la metrique sur la periode
-            avg_val = (
-                self.db.query(func.avg(Metrique.valeur))
-                .filter(
-                    Metrique.id_machine == id_machine,
-                    Metrique.id_type_ressource == type_res.id_type,
-                    Metrique.timestamp >= debut,
-                    Metrique.timestamp <= fin,
-                )
-                .scalar()
+            # Construction dynamique de la requête
+            query = self.db.query(func.avg(Metrique.valeur)).filter(
+                Metrique.id_machine == id_machine,
+                Metrique.id_type_ressource == type_res.id_type,
+                Metrique.timestamp >= debut,
+                Metrique.timestamp <= fin,
             )
+
+            # Application des filtres optionnels
+            if id_paquet is not None:
+                query = query.filter(Metrique.id_paquet == id_paquet)
+            if id_user is not None:
+                query = query.filter(Metrique.id_user == id_user)
+
+            avg_val = query.scalar()
 
             if avg_val is None:
                 continue
 
             valeur_moyenne = round(float(avg_val), 2)
-
-            # Calcul: valeur_moyenne * cout_unitaire * duree_en_heures
             duree_heures = (fin - debut).total_seconds() / 3600
             montant = round(valeur_moyenne * regle.cout_unitaire * duree_heures, 2)
             total += montant
@@ -137,11 +134,10 @@ class CostCalculator:
         periode: str = "mois",
         date_debut: datetime = None,
         date_fin: datetime = None,
+        id_paquet: int = None,
+        id_user: int = None,
     ) -> list[Cout]:
-        """
-        Calcule les couts et les sauvegarde en base de donnees.
-        Retourne la liste des objets Cout crees.
-        """
+        """Calcule les couts et les sauvegarde en BDD, avec support de granularite."""
         machine = self._get_machine(id_machine)
         debut, fin = self._get_periode_dates(periode, date_debut, date_fin)
 
@@ -157,16 +153,19 @@ class CostCalculator:
         couts_crees = []
 
         for regle, type_res in regles:
-            avg_val = (
-                self.db.query(func.avg(Metrique.valeur))
-                .filter(
-                    Metrique.id_machine == id_machine,
-                    Metrique.id_type_ressource == type_res.id_type,
-                    Metrique.timestamp >= debut,
-                    Metrique.timestamp <= fin,
-                )
-                .scalar()
+            query = self.db.query(func.avg(Metrique.valeur)).filter(
+                Metrique.id_machine == id_machine,
+                Metrique.id_type_ressource == type_res.id_type,
+                Metrique.timestamp >= debut,
+                Metrique.timestamp <= fin,
             )
+
+            if id_paquet is not None:
+                query = query.filter(Metrique.id_paquet == id_paquet)
+            if id_user is not None:
+                query = query.filter(Metrique.id_user == id_user)
+
+            avg_val = query.scalar()
 
             if avg_val is None:
                 continue
@@ -174,6 +173,7 @@ class CostCalculator:
             duree_heures = (fin - debut).total_seconds() / 3600
             montant = round(float(avg_val) * regle.cout_unitaire * duree_heures, 2)
 
+            # Instanciation avec les nouvelles colonnes optionnelles
             cout = Cout(
                 montant=montant,
                 periode=periode,
@@ -181,6 +181,8 @@ class CostCalculator:
                 date_fin=fin,
                 id_machine=id_machine,
                 id_regle=regle.id_regle,
+                id_paquet=id_paquet,  # Sera None si coût global
+                id_user=id_user       # Sera None si coût global
             )
             self.db.add(cout)
             couts_crees.append(cout)
@@ -190,10 +192,8 @@ class CostCalculator:
             self.db.refresh(c)
 
         logger.info(
-            "Calcul des couts pour %s: %d regles appliquees, total=%.2f EUR",
-            machine.nom,
-            len(couts_crees),
-            sum(c.montant for c in couts_crees),
+            "Calcul des couts pour %s (paquet=%s, user=%s): %d regles appliquees, total=%.2f EUR",
+            machine.nom, id_paquet, id_user, len(couts_crees), sum(c.montant for c in couts_crees),
         )
 
         return couts_crees

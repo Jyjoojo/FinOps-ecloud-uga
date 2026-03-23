@@ -38,6 +38,8 @@ class CoutEstimation(BaseModel):
     periode: Literal["heure", "jour", "mois", "annee"] = "mois"
     date_debut: Optional[datetime] = None
     date_fin: Optional[datetime] = None
+    id_paquet: Optional[int] = None
+    id_user: Optional[int] = None
 
 
 class CoutEstimationResponse(BaseModel):

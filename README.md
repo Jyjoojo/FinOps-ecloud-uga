@@ -55,8 +55,8 @@ venv\Scripts\activate
 pip install -r requirements.txt
 
 # Configurer les variables d'environnement
-copy database.env .env
-# Éditez .env avec vos valeurs (DATABASE_URL, SSH_PRIVATE_KEY_PATH, etc.)
+copy .env.example .env
+# Éditez .env avec vos valeurs (DATABASE_URL)
 
 # Initialiser la base de données
 alembic upgrade head

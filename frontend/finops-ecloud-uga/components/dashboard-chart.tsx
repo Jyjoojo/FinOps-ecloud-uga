@@ -29,10 +29,15 @@ export function DashboardChart({ data }: { data: DataPoint[] }) {
             tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
             dy={10}
           />
-          <YAxis
+          <YAxis yAxisId="left"
             axisLine={false} tickLine={false}
             tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
             tickFormatter={(v) => `${v}%`}
+          />
+          <YAxis yAxisId="right" orientation="right"
+            axisLine={false} tickLine={false}
+            tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+            tickFormatter={(v) => `${v} MB`}
           />
           <Tooltip
             contentStyle={{
@@ -42,10 +47,10 @@ export function DashboardChart({ data }: { data: DataPoint[] }) {
               boxShadow: "0 4px 6px -1px rgb(0 0 0 / 0.1)",
             }}
           />
-          <Area type="monotone" dataKey="cpu" name="CPU Usage"
+          <Area yAxisId="left" type="monotone" dataKey="cpu" name="CPU Usage (%)"
                 stroke="hsl(var(--primary))" strokeWidth={2}
                 fillOpacity={1} fill="url(#colorCpu)" />
-          <Area type="monotone" dataKey="ram" name="RAM Usage"
+          <Area yAxisId="right" type="monotone" dataKey="ram" name="RAM Usage (MB)"
                 stroke="hsl(var(--accent))" strokeWidth={2}
                 fillOpacity={1} fill="url(#colorRam)" />
         </AreaChart>

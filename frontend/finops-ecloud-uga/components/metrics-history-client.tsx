@@ -103,13 +103,16 @@ export function MetricsHistoryClient({ initialMetrics }: { initialMetrics: Metri
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                   <XAxis dataKey="time" axisLine={false} tickLine={false}
                          tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }} dy={15} />
-                  <YAxis axisLine={false} tickLine={false}
+                  <YAxis yAxisId="left" axisLine={false} tickLine={false}
                          tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
                          tickFormatter={(v) => `${v}%`} />
+                  <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false}
+                         tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+                         tickFormatter={(v) => `${v} MB`} />
                   <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderRadius: "8px", border: "1px solid hsl(var(--border))" }} />
-                  <Area type="monotone" dataKey="cpu" name="CPU Usage (%)"
+                  <Area yAxisId="left" type="monotone" dataKey="cpu" name="CPU Usage (%)"
                         stroke="hsl(var(--primary))" strokeWidth={2} fillOpacity={1} fill="url(#mCpu)" />
-                  <Area type="monotone" dataKey="ram" name="RAM Usage (%)"
+                  <Area yAxisId="right" type="monotone" dataKey="ram" name="RAM Usage (MB)"
                         stroke="hsl(var(--accent))"  strokeWidth={2} fillOpacity={1} fill="url(#mRam)" />
                 </AreaChart>
               </ResponsiveContainer>

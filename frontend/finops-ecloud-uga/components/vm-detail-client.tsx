@@ -143,13 +143,16 @@ export function VmDetailClient({ vm, metrics, systemUsers, packages }: Props) {
                       <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="hsl(var(--border))" />
                       <XAxis dataKey="time" axisLine={false} tickLine={false}
                              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }} dy={10} />
-                      <YAxis axisLine={false} tickLine={false}
+                      <YAxis yAxisId="left" axisLine={false} tickLine={false}
                              tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
                              tickFormatter={(v) => `${v}%`} />
+                      <YAxis yAxisId="right" orientation="right" axisLine={false} tickLine={false}
+                             tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
+                             tickFormatter={(v) => `${v} MB`} />
                       <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", borderRadius: "8px", border: "1px solid hsl(var(--border))" }} />
-                      <Area type="monotone" dataKey="cpu" name="CPU"
+                      <Area yAxisId="left" type="monotone" dataKey="cpu" name="CPU (%)"
                             stroke="hsl(var(--primary))" strokeWidth={2} fillOpacity={1} fill="url(#cpuGrad)" />
-                      <Area type="monotone" dataKey="ram" name="RAM"
+                      <Area yAxisId="right" type="monotone" dataKey="ram" name="RAM (MB)"
                             stroke="hsl(var(--accent))" strokeWidth={2} fillOpacity={1} fill="url(#ramGrad)" />
                     </AreaChart>
                   </ResponsiveContainer>

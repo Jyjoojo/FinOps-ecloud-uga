@@ -22,7 +22,7 @@ export function CostChart({ data }: { data: CostEntry[] }) {
             type="number"
             axisLine={false} tickLine={false}
             tick={{ fontSize: 12, fill: "hsl(var(--muted-foreground))" }}
-            tickFormatter={(v) => `$${v}`}
+          tickFormatter={(v) => `€${v}`}
           />
           <YAxis
             dataKey="name" type="category"
@@ -33,7 +33,7 @@ export function CostChart({ data }: { data: CostEntry[] }) {
           <Tooltip
             cursor={{ fill: "hsl(var(--muted) / 0.3)" }}
             contentStyle={{ backgroundColor: "hsl(var(--card))", borderRadius: "8px", border: "1px solid hsl(var(--border))" }}
-            formatter={(value: number) => [`$${value.toFixed(2)}`, undefined]}
+          formatter={(value: number) => [`€${value.toFixed(2)}`, undefined]}
           />
           <Legend wrapperStyle={{ paddingTop: "20px" }} />
           <Bar dataKey="compute" name="Compute" stackId="a" fill="hsl(var(--primary))"  radius={[0,0,0,0]} />

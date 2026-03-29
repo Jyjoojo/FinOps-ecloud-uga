@@ -244,7 +244,7 @@ export function VmDetailClient({ vm, metrics, systemUsers, packages }: Props) {
                       {pkg.version}
                     </td>
                     <td className="px-6 py-4" style={{ color: "hsl(var(--muted-foreground))" }}>
-                      ${parseFloat(pkg.estimatedCost).toFixed(3)}/hr
+                      €{parseFloat(pkg.estimatedCost).toFixed(3)}/hr
                     </td>
                   </tr>
                 ))}

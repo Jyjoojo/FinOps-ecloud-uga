@@ -1,7 +1,7 @@
 import { machinesApi, coutsApi, metriquesApi, adaptMachine } from "@/lib/api";
 import { CostChart } from "@/components/cost-chart";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { TrendingUp, DollarSign, BarChart3 } from "lucide-react";
+import { TrendingUp, Euro, BarChart3 } from "lucide-react";
 import { CostCalculateButton } from "@/components/cost-calculate-button";
 
 export default async function CostsPage() {
@@ -58,7 +58,7 @@ export default async function CostsPage() {
               <p className="text-sm font-medium uppercase tracking-wider" style={{ color: "rgba(255,255,255,0.75)" }}>
                 Estimated Monthly
               </p>
-              <DollarSign className="w-5 h-5" style={{ color: "rgba(255,255,255,0.45)" }} />
+              <Euro className="w-5 h-5" style={{ color: "rgba(255,255,255,0.45)" }} />
             </div>
             <h3 className="text-4xl font-display font-bold mt-2 text-white">
               {totalMensuel > 0 ? `€${totalMensuel.toFixed(2)}` : "—"}

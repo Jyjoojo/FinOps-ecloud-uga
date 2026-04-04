@@ -5,6 +5,7 @@ Utilise APScheduler pour executer la collecte toutes les N minutes.
 
 import logging
 from apscheduler.schedulers.background import BackgroundScheduler
+from app.services.notifier import notifier
 
 from app.config import settings
 
@@ -23,6 +24,14 @@ def _job_collecte():
         success = sum(1 for v in results.values() if v)
         total = len(results)
         logger.info("Collecte terminee: %d/%d machines OK", success, total)
+        
+        # Notifier le frontend (call-back temps réel)
+        notifier.broadcast_sync({
+            "type": "COLLECTE_AUTO",
+            "success": success,
+            "total": total,
+            "message": f"Collecte en arrière-plan terminée ({success}/{total} machines OK)."
+        })
     except Exception as e:
         logger.error("Erreur lors de la collecte periodique: %s", str(e))
 

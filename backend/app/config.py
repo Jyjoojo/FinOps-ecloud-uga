@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     SSH_DEFAULT_PASSWORD: str = ""
 
     # Scheduler
-    COLLECT_INTERVAL_MINUTES: int = 5
+    COLLECT_INTERVAL_MINUTES: int = 1
     SCHEDULER_ENABLED: bool = False  # Desactive par defaut, activer en prod
 
     # CORS

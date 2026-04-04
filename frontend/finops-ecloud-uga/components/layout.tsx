@@ -1,8 +1,8 @@
 "use client";
 
-import { type ReactNode } from "react";
+import { type ReactNode, useEffect } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard,
   Server,
@@ -12,6 +12,7 @@ import {
   CloudCog,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useToast } from "@/hooks/use-toast";
 
 const navItems = [
   { title: "Dashboard",        url: "/",                icon: LayoutDashboard },
@@ -86,6 +87,42 @@ function AppSidebar() {
 }
 
 export function AppLayout({ children }: { children: ReactNode }) {
+  const { toast } = useToast();
+  const router = useRouter();
+
+  useEffect(() => {
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+    // Remplacer http(s) par ws(s) pour la connexion websocket
+    const wsUrl = apiUrl.replace(/^http/, "ws") + "/ws/notifications";
+    
+    let ws: WebSocket;
+    const connect = () => {
+      ws = new WebSocket(wsUrl);
+      
+      ws.onmessage = (event) => {
+        try {
+          const data = JSON.parse(event.data);
+          if (data.type === "COLLECTE_AUTO") {
+            console.log("⚡ [WebSocket] Notification reçue du serveur :", data);
+            toast({
+              title: "⚡ Collecte du Système",
+              description: data.message,
+            });
+            
+            // Rafraîchit les Server Components de la page courante pour récupérer 
+            // les nouveaux coûts et métriques de la base de données
+            router.refresh();
+          }
+        } catch (e) {}
+      };
+
+      ws.onclose = () => setTimeout(connect, 5000); // Reconnexion auto en cas de perte réseau
+    };
+
+    connect();
+    return () => ws?.close(); // Nettoyer à la destruction
+  }, [toast]);
+
   return (
     <div className="flex min-h-screen w-full" style={{ backgroundColor: "hsl(var(--background))" }}>
       <AppSidebar />

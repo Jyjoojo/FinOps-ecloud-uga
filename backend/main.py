@@ -5,9 +5,11 @@ des machines virtuelles du eCloud de l'UGA.
 """
 
 import logging
+import asyncio
 from contextlib import asynccontextmanager
 from app.core.ssh_utils import ensure_ssh_keys
 from fastapi import FastAPI
+from fastapi import WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.config import settings
@@ -26,6 +28,7 @@ from app.models.cout import Cout  # noqa: F401
 # Importer les routers
 from app.routers import machines, metriques, couts, types_ressource
 from app.routers import utilisateurs, paquets, collecte, exports
+from app.services.notifier import notifier
 
 # Logging
 logging.basicConfig(
@@ -100,6 +103,9 @@ async def lifespan(app: FastAPI):
 
     ensure_ssh_keys()
 
+    # Enregistrer la boucle d'événements principale pour les WebSockets (requis pour le thread-safe)
+    notifier.set_loop(asyncio.get_running_loop())
+
     # Demarrer le scheduler si active
     from app.services.scheduler import start_scheduler, stop_scheduler
     start_scheduler()
@@ -139,6 +145,17 @@ app.include_router(paquets.router, prefix="/api/v1/paquets", tags=["Paquets"])
 app.include_router(collecte.router, prefix="/api/v1/collecte", tags=["Collecte"])
 app.include_router(exports.router, prefix="/api/v1/exports", tags=["Exports"])
 
+
+@app.websocket("/ws/notifications")
+async def websocket_notifications(websocket: WebSocket):
+    """Endpoint WebSocket pour les notifications de l'application en temps réel."""
+    await notifier.connect(websocket)
+    try:
+        while True:
+            # Maintenir la connexion ouverte
+            await websocket.receive_text()
+    except WebSocketDisconnect:
+        notifier.disconnect(websocket)
 
 @app.get("/", tags=["Root"])
 def root():

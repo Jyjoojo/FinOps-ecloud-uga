@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -104,6 +104,11 @@ export function VmListClient({ initialVms }: { initialVms: Vm[] }) {
   const [loading, setLoading]   = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
   const { toast } = useToast();
+
+  // Synchronise l'état local lorsque les données serveur sont rafraîchies (par ex: router.refresh())
+  useEffect(() => {
+    setVms(initialVms);
+  }, [initialVms]);
 
   const { register, handleSubmit, setValue, reset, formState: { errors } } = useForm<FormValues>({
     resolver: zodResolver(formSchema),
